@@ -20,7 +20,7 @@ export const authOptions: NextAuthOptions = {
         
         try{
             await connectToDatabase();
-            const user = await User.findOne({email: credentials.email})
+            const user = await User.findOne({ email: credentials.email.trim().toLowerCase() })
 
             if (!user) {
                 throw new Error("User not found");
@@ -37,7 +37,8 @@ export const authOptions: NextAuthOptions = {
 
             return {
                 id: user._id.toString(),
-                email: user.email
+                email: user.email,
+                username: user.username,
             };
         } catch (error) {
             console.error("Auth error:", error);
@@ -51,13 +52,21 @@ export const authOptions: NextAuthOptions = {
     async jwt({ user, token }) {
       if (user) {
         token.id = user.id;
+        token.username = user.username;
+      }
+      // Sessions created before usernames existed: look it up once and keep it in the token
+      if (!token.username && token.id) {
+        await connectToDatabase();
+        const dbUser = await User.findById(token.id, { username: 1 }).lean<{ username?: string }>();
+        if (dbUser?.username) token.username = dbUser.username;
       }
       return token;
     },
 
-    async session({ session, user, token }) {
+    async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
+        session.user.username = (token.username as string) ?? "";
       }
       return session;
     },

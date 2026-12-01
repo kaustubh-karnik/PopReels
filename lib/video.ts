@@ -1,0 +1,89 @@
+import type React from "react";
+
+/** A video as returned by GET /api/video. */
+export interface Reel {
+  _id: string;
+  userId?: string;
+  title: string;
+  description: string;
+  videoUrl: string;
+  thumbnailUrl: string;
+  createdAt: string;
+  authorHandle: string;
+  likesCount: number;
+  likedByMe: boolean;
+  commentsCount: number;
+  sharesCount: number;
+}
+
+/** A comment as returned by /api/video/[id]/comments. */
+export interface ReelComment {
+  _id: string;
+  text: string;
+  createdAt: string;
+  authorHandle: string;
+  isMine: boolean;
+}
+
+/**
+ * ImageKit generates a thumbnail for any video at <path>/ik-thumbnail.jpg.
+ * Stored URLs carry a query string (?updatedAt=…), so insert before it.
+ * so-2 = frame at 2s, since the very first frame of a clip is often black.
+ */
+export function posterFor(videoUrl: string) {
+  if (!videoUrl.includes("ik.imagekit.io")) return undefined;
+  const [path, query] = videoUrl.split("?");
+  return `${path}/ik-thumbnail.jpg?tr=so-2${query ? `&${query}` : ""}`;
+}
+
+/**
+ * The untouched original file (ImageKit `tr=orig-true`). Used as a fallback when the optimised
+ * stream fails, e.g. when the ImageKit plan's video-processing quota is used up (ELIMIT 403).
+ */
+export function originalVideoUrl(videoUrl: string) {
+  if (!videoUrl.includes("ik.imagekit.io") || videoUrl.includes("orig-true")) return null;
+  const [path, query] = videoUrl.split("?");
+  return `${path}?tr=orig-true${query ? `&${query}` : ""}`;
+}
+
+/** <video onError>: switch to the original file once if the optimised one won't load. */
+export function fallbackToOriginal(e: React.SyntheticEvent<HTMLVideoElement>) {
+  const v = e.currentTarget;
+  const original = originalVideoUrl(v.currentSrc || v.src);
+  if (original && !v.dataset.fellBack) {
+    v.dataset.fellBack = "1";
+    const wasPlaying = !v.paused || v.autoplay;
+    v.src = original;
+    v.load();
+    if (wasPlaying) v.play().catch(() => {});
+  }
+}
+
+/** 1234 → "1.2K" */
+export function formatCount(n: number) {
+  return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+}
+
+/** "3m", "5h", "2d", "Nov 30" */
+export function timeAgo(date: string) {
+  const seconds = Math.max(0, (Date.now() - new Date(date).getTime()) / 1000);
+  if (seconds < 60) return "now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
+  if (seconds < 7 * 86400) return `${Math.floor(seconds / 86400)}d`;
+  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** Shareable deep link that opens the feed scrolled to this reel. */
+export function reelLink(id: string) {
+  return `${window.location.origin}/home?v=${id}`;
+}
+
+const AVATAR_COLORS = ["bg-primary", "bg-pop-pink", "bg-pop-blue", "bg-pop-green", "bg-pop-orange"];
+
+/** Stable avatar colour per handle. */
+export function avatarColor(handle: string) {
+  let h = 0;
+  for (const ch of handle) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}

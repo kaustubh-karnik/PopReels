@@ -1,271 +1,173 @@
 "use client";
 
-import { useRouter } from 'next/navigation';
-import React, { useState } from 'react';
-import { Button } from "@/components/retroui/Button";
-import { Input } from "@/components/retroui/Input";
-import { Label } from "@/components/retroui/Label";
-import { Card } from "@/components/retroui/Card";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { ArrowRight, AtSign, Check, X } from "lucide-react";
+import { AuthShell, FormAlert, FormField, PasswordField } from "../components/AuthShell";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
-function RegisterPage() {
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState('');
-    const [success, setSuccess] = useState(false);
-    const router = useRouter();
+export default function RegisterPage() {
+  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [usernameState, setUsernameState] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+  const router = useRouter();
 
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        setError('');
-        setIsLoading(true);
-
-        if (password !== confirmPassword) {
-            setError("Passwords do not match");
-            setIsLoading(false);
-            return;
-        }
-
-        if (password.length < 6) {
-            setError("Password must be at least 6 characters long");
-            setIsLoading(false);
-            return;
-        }
-
-        try {
-            const res = await fetch('/api/auth/register', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ email, password }),
-            });
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data.error || 'Registration failed');
-            }
-
-            setSuccess(true);
-            setTimeout(() => {
-                router.push('/login');
-            }, 1500);
-
-        } catch (error: unknown) {
-            console.error("Registration error:", error);
-            const message = error instanceof Error ? error.message : "Registration failed. Please try again.";
-            setError(message);
-        } finally {
-            setIsLoading(false);
-        }
+  // Live "is this username free?" check (debounced)
+  useEffect(() => {
+    const u = username.trim().toLowerCase();
+    if (!u) return setUsernameState("idle");
+    if (!/^[a-z0-9_.]{3,20}$/.test(u)) return setUsernameState("invalid");
+    setUsernameState("checking");
+    const controller = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/auth/username-available?username=${encodeURIComponent(u)}`, { signal: controller.signal })
+        .then((r) => r.json())
+        .then((d) => setUsernameState(d.available ? "available" : "taken"))
+        .catch(() => {});
+    }, 350);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
     };
+  }, [username]);
 
-    return (
-        <div className="min-h-screen flex flex-col">
-            <div className="flex-1 flex items-center justify-center bg-background p-4">
-                <div className="w-full max-w-md">
-                    {/* Header */}
-                    <div className="text-center mb-8">
-                        <div className="flex justify-center mb-6">
-                            <div className="bg-white rounded-2xl p-4 border-4 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-                                <Image src="/logo-bg.png" alt="PopReels Logo" width={120} height={0} className="w-28 h-auto object-contain" />
-                            </div>
-                        </div>
-                        <h1 className="font-head text-5xl font-bold mb-2">Join Us! 🚀</h1>
-                        <p className="text-muted-foreground text-lg font-head">Create your account</p>
-                    </div>
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError("");
 
-                {/* Register Card */}
-                <Card className="w-full">
-                    <Card.Content className="p-8">
-                        {success ? (
-                            <div className="text-center space-y-4">
-                                <div className="text-6xl mb-4">✨</div>
-                                <h2 className="font-head text-2xl font-bold">Success!</h2>
-                                <p className="text-muted-foreground font-head">
-                                    Account created successfully. Redirecting to login...
-                                </p>
-                            </div>
-                        ) : (
-                            <form onSubmit={handleSubmit} className="space-y-6">
-                                {/* Error Message */}
-                                {error && (
-                                    <div className="p-3 rounded border-2 border-destructive bg-destructive/10 text-destructive text-sm">
-                                        {error}
-                                    </div>
-                                )}
+    if (usernameState === "taken" || usernameState === "invalid") {
+      setError(usernameState === "taken" ? "That username is taken" : "Username must be 3–20 characters: letters, numbers, _ or .");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters long");
+      return;
+    }
 
-                                {/* Email Field */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="email" className="text-base font-medium font-head">
-                                        Email Address
-                                    </Label>
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        placeholder="you@example.com"
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        required
-                                        className="text-base"
-                                    />
-                                </div>
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Registration failed");
 
-                                {/* Password Field */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="password" className="text-base font-medium font-head">
-                                        Password
-                                    </Label>
-                                    <div className="relative">
-                                        <Input
-                                            id="password"
-                                            type={showPassword ? "text" : "password"}
-                                            placeholder="••••••••"
-                                            value={password}
-                                            onChange={(e) => setPassword(e.target.value)}
-                                            required
-                                            className="text-base pr-12"
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowPassword(!showPassword)}
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                                            aria-label={showPassword ? "Hide password" : "Show password"}
-                                        >
-                                            {showPassword ? (
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    width="20"
-                                                    height="20"
-                                                    viewBox="0 0 24 24"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    strokeWidth="2"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                >
-                                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                                                    <line x1="1" y1="1" x2="23" y2="23" />
-                                                </svg>
-                                            ) : (
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    width="20"
-                                                    height="20"
-                                                    viewBox="0 0 24 24"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    strokeWidth="2"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                >
-                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                                    <circle cx="12" cy="12" r="3" />
-                                                </svg>
-                                            )}
-                                        </button>
-                                    </div>
-                                    <p className="text-xs text-muted-foreground font-head">At least 6 characters</p>
-                                </div>
+      setSuccess(true);
+      setTimeout(() => router.push("/login"), 1500);
+    } catch (err: unknown) {
+      console.error("Registration error:", err);
+      setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-                                {/* Confirm Password Field */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="confirmPassword" className="text-base font-medium font-head">
-                                        Confirm Password
-                                    </Label>
-                                    <div className="relative">
-                                        <Input
-                                            id="confirmPassword"
-                                            type={showConfirmPassword ? "text" : "password"}
-                                            placeholder="••••••••"
-                                            value={confirmPassword}
-                                            onChange={(e) => setConfirmPassword(e.target.value)}
-                                            required
-                                            className="text-base pr-12"
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                                            aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                                        >
-                                            {showConfirmPassword ? (
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    width="20"
-                                                    height="20"
-                                                    viewBox="0 0 24 24"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    strokeWidth="2"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                >
-                                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                                                    <line x1="1" y1="1" x2="23" y2="23" />
-                                                </svg>
-                                            ) : (
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    width="20"
-                                                    height="20"
-                                                    viewBox="0 0 24 24"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    strokeWidth="2"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                >
-                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                                    <circle cx="12" cy="12" r="3" />
-                                                </svg>
-                                            )}
-                                        </button>
-                                    </div>
-                                </div>
+  return (
+    <AuthShell
+      title="Join PopReels"
+      subtitle="Create a free account and post your first reel."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link href="/login" className="font-head underline underline-offset-4 hover:text-muted-foreground">
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {error && <FormAlert kind="error">{error}</FormAlert>}
+        {success && <FormAlert kind="success">Account created! Taking you to login…</FormAlert>}
 
-                                {/* Submit Button */}
-                                <Button
-                                    type="submit"
-                                    className="w-full text-lg"
-                                    size="lg"
-                                    disabled={isLoading}
-                                >
-                                    {isLoading ? "Creating Account..." : "Create Account"}
-                                </Button>
-                            </form>
-                        )}
-
-                        {/* Login Link */}
-                        {!success && (
-                            <div className="mt-6 text-center">
-                                <p className="text-muted-foreground font-head">
-                                    Already have an account?{" "}
-                                    <Link
-                                        href="/login"
-                                        className="text-foreground font-medium hover:underline transition-all font-head"
-                                    >
-                                        Login here
-                                    </Link>
-                                </p>
-                            </div>
-                        )}
-                    </Card.Content>
-                </Card>
-
-                {/* Note */}
-                <div className="mt-8 text-center text-sm text-muted-foreground">
-                    <p className="font-head">By registering, you agree to our Terms & Privacy Policy</p>
-                </div>
-                </div>
-            </div>
+        <FormField
+          id="email"
+          label="Email"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <div className="space-y-2">
+          <FormField
+            id="username"
+            label="Username"
+            placeholder="yourname"
+            autoComplete="username"
+            value={username}
+            maxLength={20}
+            onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s/g, ""))}
+            aria-invalid={usernameState === "taken" || usernameState === "invalid"}
+            aria-describedby="username-hint"
+            required
+          />
+          <p id="username-hint" className="flex items-center gap-1.5 text-xs font-medium">
+            {usernameState === "idle" && (
+              <span className="flex items-center gap-1 text-muted-foreground">
+                <AtSign className="size-3.5" /> This is how people find and mention you.
+              </span>
+            )}
+            {usernameState === "checking" && <span className="text-muted-foreground">Checking…</span>}
+            {usernameState === "available" && (
+              <span className="flex items-center gap-1 text-green-700">
+                <Check className="size-3.5" strokeWidth={3} /> @{username} is available
+              </span>
+            )}
+            {usernameState === "taken" && (
+              <span className="flex items-center gap-1 text-destructive">
+                <X className="size-3.5" strokeWidth={3} /> @{username} is taken
+              </span>
+            )}
+            {usernameState === "invalid" && (
+              <span className="text-destructive">3–20 characters: letters, numbers, _ or .</span>
+            )}
+          </p>
         </div>
-    );
+        <PasswordField
+          id="password"
+          label="Password"
+          placeholder="At least 6 characters"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <PasswordField
+          id="confirmPassword"
+          label="Confirm password"
+          placeholder="Type it again"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          required
+        />
+
+        <Button type="submit" size="lg" className="w-full" disabled={isLoading || success}>
+          {isLoading ? (
+            <>
+              <Spinner /> Creating account…
+            </>
+          ) : (
+            <>
+              Create account <ArrowRight />
+            </>
+          )}
+        </Button>
+      </form>
+    </AuthShell>
+  );
 }
-export default RegisterPage;

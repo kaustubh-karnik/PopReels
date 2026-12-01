@@ -3,179 +3,159 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import { useSession, signOut } from "next-auth/react";
+import { Clapperboard, LogOut, Menu, MessageSquare, Plus, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+import { useUnreadCount } from "./messages/useUnreadCount";
+
+const NAV_ITEMS = [
+  { name: "Feed", href: "/home", icon: Clapperboard },
+  { name: "Messages", href: "/messages", icon: MessageSquare },
+  { name: "Profile", href: "/profile", icon: User },
+];
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { data: session } = useSession();
-  const [isOpen, setIsOpen] = useState(false);
-
-  const navItems = [
-    { name: "Home", href: "/home" },
-    { name: "Messages", href: "/messages" },
-    { name: "Upload", href: "/upload" },
-    { name: "Profile", href: "/profile" },
-  ];
-
-  const isActive = (href: string) => pathname === href;
+  const { data: session, status } = useSession();
+  const email = session?.user?.email ?? "";
+  const initial = email.charAt(0).toUpperCase() || "?";
+  const loggedIn = status === "authenticated";
+  const unread = useUnreadCount();
+  const badge = (href: string) =>
+    href === "/messages" && unread > 0 ? (
+      <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border-2 bg-pop-pink px-1 font-head text-[10px] leading-none">
+        {unread > 99 ? "99+" : unread}
+      </span>
+    ) : null;
 
   return (
-    <>
-      <nav className="bg-[#f9c84d] border-4 border-black shadow-[4px_4px_0px_0px_black] sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
-            {/* Logo/Brand */}
-            <div className="flex-shrink-0">
-              <Link href="/home" className="flex items-center gap-3">
-                <div className="bg-red-500 h-auto border-2 rounded-xl border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                  <Image src="/logo-bg.png" alt="PopReels Logo" width={100} height={800} className="rounded-xl object-contain" priority />
-                </div>
-                <span className="text-3xl font-bold font-mono text-black">
-                  PopReels
-                </span>
-              </Link>
-            </div>
+    <header className="sticky top-0 z-40 border-b-2 bg-background/95 backdrop-blur">
+      <nav className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link href={loggedIn ? "/home" : "/"} className="shrink-0" aria-label="PopReels home">
+          <Image src="/logo.png" alt="PopReels" width={402} height={190} className="h-14 w-auto" priority />
+        </Link>
 
-            {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center space-x-4">
-              {navItems.map((item) => (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  className={`text-black font-mono text-lg px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 ${
-                    isActive(item.href)
-                      ? "bg-yellow-300 font-bold"
-                      : "hover:bg-yellow-100"
-                  }`}
-                >
-                  {item.name}
-                </Link>
-              ))}
-
-              {/* User Actions */}
-              {session ? (
-                <button
-                  onClick={() => signOut({ callbackUrl: "/login" })}
-                  className="text-black font-mono text-lg hover:bg-yellow-100 px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105"
-                >
-                  Logout
-                </button>
-              ) : (
-                <Link
-                  href="/login"
-                  className="text-black font-mono text-lg hover:bg-yellow-100 px-4 py-2 rounded-lg transition-all duration-300 transform hover:scale-105"
-                >
-                  Login
-                </Link>
-              )}
-            </div>
-
-            {/* Mobile Menu Button */}
-            <div className="md:hidden flex items-center">
-              <button
-                className="text-black focus:outline-none"
-                onClick={() => setIsOpen(!isOpen)}
-              >
-                {isOpen ? (
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-8 w-8"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
+        {loggedIn ? (
+          <>
+            {/* Desktop links */}
+            <div className="hidden items-center gap-1 md:flex">
+              {NAV_ITEMS.map((item) => {
+                const active = pathname === item.href || pathname.startsWith(item.href + "/");
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "rounded border-2 px-4 py-1.5 font-head text-sm transition-all",
+                      active
+                        ? "bg-primary shadow-sm"
+                        : "border-transparent hover:border-border hover:bg-card hover:shadow-sm"
+                    )}
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                ) : (
-                  <div>
-                    <div className="w-4 h-1 bg-black my-1 transition duration-300 ease-in-out transform-gpu origin-center" />
-                    <div className="w-7 h-1 bg-black my-1 transition duration-300 ease-in-out transform-gpu origin-center" />
-                    <div className="w-5 h-1 bg-black my-1 transition duration-300 ease-in-out transform-gpu origin-center" />
-                  </div>
-                )}
-              </button>
+                    {item.name}
+                    {badge(item.href)}
+                  </Link>
+                );
+              })}
             </div>
+
+            <div className="flex items-center gap-3">
+              <Button asChild className="hidden sm:inline-flex">
+                <Link href="/upload">
+                  <Plus strokeWidth={3} />
+                  Upload
+                </Link>
+              </Button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className="hidden rounded-full shadow-sm transition-all hover:shadow-md md:block"
+                    aria-label="Account menu"
+                  >
+                    <Avatar size="lg">
+                      <AvatarFallback className="bg-pop-pink font-head text-base text-black">{initial}</AvatarFallback>
+                    </Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{email}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile">
+                      <User /> Profile
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/upload">
+                      <Plus /> Upload video
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => signOut({ callbackUrl: "/login" })}>
+                    <LogOut /> Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Mobile menu */}
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="icon" className="md:hidden" aria-label="Open menu">
+                    <Menu />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="right" className="bg-background">
+                  <SheetHeader>
+                    <SheetTitle className="font-head text-xl">Menu</SheetTitle>
+                    <p className="truncate text-sm text-muted-foreground">{email}</p>
+                  </SheetHeader>
+                  <div className="flex flex-col gap-3 px-4">
+                    {[{ name: "Upload", href: "/upload", icon: Plus }, ...NAV_ITEMS].map((item) => (
+                      <SheetClose asChild key={item.href}>
+                        <Link
+                          href={item.href}
+                          className={cn(
+                            "flex items-center gap-3 rounded border-2 bg-card px-4 py-3 font-head shadow-sm",
+                            pathname === item.href && "bg-primary"
+                          )}
+                        >
+                          <item.icon className="size-5" />
+                          {item.name}
+                          {badge(item.href)}
+                        </Link>
+                      </SheetClose>
+                    ))}
+                    <Button variant="secondary" className="mt-4" onClick={() => signOut({ callbackUrl: "/login" })}>
+                      <LogOut /> Sign out
+                    </Button>
+                  </div>
+                </SheetContent>
+              </Sheet>
+            </div>
+          </>
+        ) : (
+          <div className="flex items-center gap-3">
+            <Button asChild variant="outline">
+              <Link href="/login">Log in</Link>
+            </Button>
+            <Button asChild className="hidden sm:inline-flex">
+              <Link href="/register">Get started</Link>
+            </Button>
           </div>
-        </div>
+        )}
       </nav>
-
-      {/* Mobile Menu - Sliding Panel */}
-      <div
-        className={`fixed top-0 right-0 w-3/4 md:w-1/2 h-full bg-yellow-50 border-t-4 border-black shadow-[4px_4px_0px_0px_black] transform ${
-          isOpen ? "translate-x-0" : "translate-x-full"
-        } transition-transform duration-300 ease-in-out z-50`}
-      >
-        <div className="flex justify-end p-4">
-          <button className="text-black" onClick={() => setIsOpen(false)}>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-8 w-8"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
-        <div className="flex flex-col items-center space-y-4 mt-16">
-          {navItems.map((item) => (
-            <Link
-              key={item.name}
-              href={item.href}
-              onClick={() => setIsOpen(false)}
-              className={`text-black font-mono text-2xl px-4 py-2 border-b-2 border-black transition-transform transform hover:scale-105 ${
-                isActive(item.href) ? "font-bold" : ""
-              }`}
-            >
-              {item.name}
-            </Link>
-          ))}
-
-          {/* Mobile User Actions */}
-          <div className="mt-8">
-            {session ? (
-              <button
-                onClick={() => {
-                  setIsOpen(false);
-                  signOut({ callbackUrl: "/login" });
-                }}
-                className="text-black font-mono text-2xl px-4 py-2 border-b-2 border-black transition-transform transform hover:scale-105"
-              >
-                Logout
-              </button>
-            ) : (
-              <Link
-                href="/login"
-                onClick={() => setIsOpen(false)}
-                className="text-black font-mono text-2xl px-4 py-2 border-b-2 border-black transition-transform transform hover:scale-105"
-              >
-                Login
-              </Link>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Overlay */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-40"
-          onClick={() => setIsOpen(false)}
-        />
-      )}
-    </>
+    </header>
   );
 }
-

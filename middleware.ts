@@ -6,16 +6,19 @@ export default withAuth(
         return NextResponse.next();
     },
     {
+        pages: { signIn: "/login" },
         callbacks: {
             authorized({req, token}) {
                 const { pathname } = req.nextUrl;
                 // Allow access to public routes
                 if (
-                    pathname.startsWith("/login") || 
-                    pathname.startsWith("/register") || 
+                    pathname === "/" ||
+                    pathname.startsWith("/login") ||
+                    pathname.startsWith("/register") ||
                     pathname.startsWith("/api/auth") ||
-                    pathname.startsWith("/api/videos") ||
-                    pathname.startsWith("/")
+                    // Webhooks come from other servers (no session); each verifies its own signature
+                    pathname.startsWith("/api/webhooks/") ||
+                    (pathname === "/api/video" && req.method === "GET")
                 ) {
                     return true;
                 }
@@ -26,4 +29,5 @@ export default withAuth(
     }
 )
 
-export const config = {matcher: ["/((?!_next/static|_next/image|favicon.ico|public/).*)"]}    
+// Skip Next.js internals and any static file with an extension (e.g. /logo-bg.png from public/)
+export const config = {matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.[a-zA-Z0-9]+$).*)"]}    

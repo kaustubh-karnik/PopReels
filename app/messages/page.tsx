@@ -1,29 +1,23 @@
 "use client";
 
-import Navbar from "../components/Navbar";
-import { Card } from "@/components/retroui/Card";
+import { MessagesSquare } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { NewChatDialog } from "../components/messages/NewChatDialog";
 
+/** Right pane on desktop when no chat is selected. (On mobile the inbox list is shown instead.) */
 export default function MessagesPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="text-center">
-          <h1 className="font-head text-5xl font-bold mb-4">💬 Messages</h1>
-          <p className="font-head text-xl text-muted-foreground mb-8">
-            Coming Soon!
-          </p>
-          <Card className="max-w-md mx-auto">
-            <Card.Content className="p-8">
-              <div className="text-6xl mb-4">🚧</div>
-              <p className="font-head text-lg">
-                This feature is under construction
-              </p>
-            </Card.Content>
-          </Card>
-        </div>
-      </main>
+    <div className="bg-dots flex h-full flex-col items-center justify-center gap-5 p-8 text-center">
+      <div className="-rotate-3 rounded border-2 bg-pop-blue p-5 shadow-md">
+        <MessagesSquare className="size-12" />
+      </div>
+      <div className="space-y-2">
+        <h2 className="text-3xl">Your messages</h2>
+        <p className="max-w-sm text-muted-foreground">Chat with creators, start a group, or send a reel to a friend.</p>
+      </div>
+      <NewChatDialog>
+        <Button size="lg">Send a message</Button>
+      </NewChatDialog>
     </div>
   );
 }
-

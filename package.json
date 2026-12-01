@@ -11,20 +11,25 @@
   },
   "dependencies": {
     "@imagekit/next": "^2.1.3",
-    "@radix-ui/react-label": "^2.1.7",
-    "@radix-ui/react-slot": "^1.2.3",
     "@types/bcryptjs": "^2.4.6",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "bcryptjs": "^3.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
     "lucide-react": "^0.544.0",
     "mongoose": "^8.17.2",
     "next": "15.4.7",
     "next-auth": "^4.24.11",
+    "pusher": "^5.3.4",
+    "pusher-js": "^8.6.0",
+    "radix-ui": "^1.8.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "sonner": "^2.0.7",
-    "tailwind-merge": "^3.3.1"
+    "tailwind-merge": "^3.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

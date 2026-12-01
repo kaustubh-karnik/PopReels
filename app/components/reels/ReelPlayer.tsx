@@ -1,0 +1,232 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Heart, MessageCircle, Pause, Play, Share2, Volume2, VolumeX } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { avatarColor, fallbackToOriginal, formatCount, posterFor, timeAgo, type Reel } from "@/lib/video";
+import { cn } from "@/lib/utils";
+import { ShareMenu } from "./ShareMenu";
+
+interface Props {
+  reel: Reel;
+  active: boolean; // the reel currently in view: plays, others pause
+  nearby: boolean; // within one of the active reel: preload it
+  muted: boolean;
+  isMine: boolean;
+  onToggleMute: () => void;
+  onLike: (videoId: string) => void;
+  onComment: (videoId: string) => void;
+  onShared: (videoId: string) => void;
+}
+
+export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, onLike, onComment, onShared }: Props) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [paused, setPaused] = useState(true);
+  const [progress, setProgress] = useState(0);
+  const [burst, setBurst] = useState(0); // increments to replay the double-tap heart animation
+  const [expanded, setExpanded] = useState(false);
+  const clickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Play when scrolled into view, pause and rewind when scrolled away
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (active) {
+      v.play().catch(() => setPaused(true));
+    } else {
+      v.pause();
+      v.currentTime = 0;
+      setExpanded(false);
+    }
+  }, [active]);
+
+  const togglePlay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) v.play().catch(() => {});
+    else v.pause();
+  };
+
+  // Single tap = play/pause, double tap = like (TikTok style)
+  const handleTap = () => {
+    if (clickTimer.current) {
+      clearTimeout(clickTimer.current);
+      clickTimer.current = null;
+      setBurst((b) => b + 1);
+      if (!reel.likedByMe) onLike(reel._id);
+      return;
+    }
+    clickTimer.current = setTimeout(() => {
+      clickTimer.current = null;
+      togglePlay();
+    }, 250);
+  };
+
+  const seek = (e: React.MouseEvent<HTMLDivElement>) => {
+    const v = videoRef.current;
+    if (!v || !v.duration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    v.currentTime = ((e.clientX - rect.left) / rect.width) * v.duration;
+  };
+
+  return (
+    <div className="relative flex h-full w-full items-end justify-center gap-5 md:w-auto">
+      {/* Video frame */}
+      <div className="relative h-full w-full overflow-hidden bg-black md:aspect-[9/16] md:w-auto md:rounded-lg md:border-2 md:shadow-xl">
+        <video
+          ref={videoRef}
+          src={reel.videoUrl}
+          onError={fallbackToOriginal}
+          poster={posterFor(reel.videoUrl)}
+          muted={muted}
+          loop
+          playsInline
+          preload={active || nearby ? "auto" : "none"}
+          onPlay={() => setPaused(false)}
+          onPause={() => setPaused(true)}
+          onTimeUpdate={(e) => {
+            const v = e.currentTarget;
+            if (v.duration) setProgress((v.currentTime / v.duration) * 100);
+          }}
+          onClick={handleTap}
+          className="size-full cursor-pointer object-cover"
+        />
+
+        {/* Center play indicator */}
+        {paused && (
+          <button
+            onClick={togglePlay}
+            className="absolute top-1/2 left-1/2 flex size-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 bg-primary shadow-lg transition hover:scale-105"
+            aria-label="Play"
+          >
+            <Play className="ml-1 size-9 fill-current" />
+          </button>
+        )}
+
+        {/* Double-tap heart burst */}
+        {burst > 0 && (
+          <Heart
+            key={burst}
+            className="pointer-events-none absolute top-1/2 left-1/2 size-28 -translate-x-1/2 -translate-y-1/2 animate-out fill-pop-pink stroke-black stroke-[1.5] fade-out-0 zoom-out-150 duration-700 fill-mode-forwards"
+          />
+        )}
+
+        {/* Top bar */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between bg-gradient-to-b from-black/50 to-transparent p-3">
+          <div className="flex gap-2">{isMine && <Badge variant="secondary">Yours</Badge>}</div>
+          <button
+            onClick={onToggleMute}
+            className="pointer-events-auto flex size-10 items-center justify-center rounded-full border-2 bg-card shadow-md transition hover:-translate-y-0.5"
+            aria-label={muted ? "Unmute" : "Mute"}
+          >
+            {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
+          </button>
+        </div>
+
+        {/* Bottom info overlay */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pt-20 pb-5 text-white md:pr-4">
+          <div className="pointer-events-auto max-w-[calc(100%-4.5rem)] space-y-2 md:max-w-none">
+            <div className="flex items-center gap-2">
+              <Avatar className="size-9 border-white">
+                <AvatarFallback className={cn("font-head text-black", avatarColor(reel.authorHandle))}>
+                  {reel.authorHandle.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <span className="font-head text-sm">@{reel.authorHandle}</span>
+              <span className="text-xs text-white/70">· {timeAgo(reel.createdAt)}</span>
+            </div>
+            <h2 className="font-head text-lg leading-tight drop-shadow">{reel.title}</h2>
+            {reel.description && (
+              <button
+                onClick={() => setExpanded((x) => !x)}
+                className={cn("block text-left text-sm text-white/90", !expanded && "line-clamp-2")}
+              >
+                {reel.description}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Progress bar (click to seek) */}
+        <div onClick={seek} className="absolute inset-x-0 bottom-0 h-1.5 cursor-pointer bg-white/25 hover:h-2.5">
+          <div className="h-full bg-primary transition-[width] duration-150" style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+
+      {/* Action rail: overlaid on mobile, beside the video on desktop */}
+      <div className="absolute right-3 bottom-28 z-10 flex flex-col items-center gap-4 md:static md:pb-2">
+        <RailButton
+          label={reel.likedByMe ? "Unlike" : "Like"}
+          count={reel.likesCount}
+          active={reel.likedByMe}
+          activeClass="bg-pop-pink"
+          onClick={() => onLike(reel._id)}
+        >
+          <Heart className={cn("size-6", reel.likedByMe && "fill-current")} />
+        </RailButton>
+
+        <RailButton label="Comments" count={reel.commentsCount} onClick={() => onComment(reel._id)}>
+          <MessageCircle className="size-6" />
+        </RailButton>
+
+        <ShareMenu reel={reel} onShared={onShared}>
+          <RailButton label="Share" count={reel.sharesCount}>
+            <Share2 className="size-6" />
+          </RailButton>
+        </ShareMenu>
+
+        <RailButton label={paused ? "Play" : "Pause"} onClick={togglePlay} className="hidden md:flex">
+          {paused ? <Play className="size-6" /> : <Pause className="size-6" />}
+        </RailButton>
+      </div>
+    </div>
+  );
+}
+
+/** Round neobrutalist action button with a count underneath. Forwards props so it can be a menu trigger. */
+function RailButton({
+  label,
+  count,
+  active,
+  activeClass,
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"button"> & {
+  label: string;
+  count?: number;
+  active?: boolean;
+  activeClass?: string;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          aria-label={label}
+          aria-pressed={active}
+          className={cn("group flex flex-col items-center gap-1 outline-none", className)}
+          {...props}
+        >
+          <span
+            className={cn(
+              "flex size-12 items-center justify-center rounded-full border-2 bg-card shadow-md transition-all group-hover:-translate-y-0.5 group-hover:shadow-lg group-active:translate-y-0.5 group-active:shadow-none group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary",
+              active && activeClass
+            )}
+          >
+            {children}
+          </span>
+          {count !== undefined && (
+            <span className="font-head text-xs text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)] md:text-foreground md:drop-shadow-none">
+              {formatCount(count)}
+            </span>
+          )}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="left" className="hidden md:inline-flex">
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  );
+}

@@ -3,7 +3,7 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { AuthShell, FormAlert, FormField, PasswordField } from "../components/AuthShell";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,6 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -39,7 +38,9 @@ function LoginForm() {
       if (result?.error) {
         setError("Invalid email or password");
       } else {
-        router.push(redirectTo);
+        // Full page load, not router.push: the client router may hold a "go to /login" answer for
+        // /home that it prefetched while you were logged out. A real navigation asks the server fresh.
+        window.location.assign(redirectTo);
       }
     } catch (err) {
       console.error("Login error:", err);

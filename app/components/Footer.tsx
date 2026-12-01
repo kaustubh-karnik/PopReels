@@ -30,7 +30,9 @@ export default function Footer() {
 
         <nav className="flex flex-wrap gap-x-6 gap-y-2 font-head text-sm">
           {LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="underline-offset-4 hover:text-primary hover:underline">
+            // prefetch={false}: these pages need a login. Prefetching them while logged out caches
+            // the middleware's "go to /login" redirect, which then replays right after you log in.
+            <Link key={link.href} href={link.href} prefetch={false} className="underline-offset-4 hover:text-primary hover:underline">
               {link.name}
             </Link>
           ))}

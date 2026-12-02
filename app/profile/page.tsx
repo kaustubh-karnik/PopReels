@@ -20,6 +20,7 @@ export default function ProfilePage() {
   const { data: session, status } = useSession();
   const [reels, setReels] = useState<Reel[]>([]);
   const [totals, setTotals] = useState({ videos: 0, likes: 0, comments: 0 });
+  const [follows, setFollows] = useState({ followers: 0, following: 0 });
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -37,6 +38,7 @@ export default function ProfilePage() {
         setReels(data.items);
         setNextCursor(data.nextCursor);
         if (data.stats) setTotals(data.stats);
+        setFollows({ followers: data.user.followersCount, following: data.user.followingCount });
       })
       .catch((err) => console.error("Error fetching videos:", err))
       .finally(() => setLoading(false));
@@ -80,6 +82,16 @@ export default function ProfilePage() {
               <div className="min-w-0 pb-1">
                 <h1 className="truncate text-2xl sm:text-3xl">@{handle || "you"}</h1>
                 <p className="truncate text-sm text-muted-foreground">{email}</p>
+                <p className="mt-1.5 flex gap-4 text-sm">
+                  <span>
+                    <span className="font-head">{loading ? "–" : formatCount(follows.followers)}</span>{" "}
+                    <span className="text-muted-foreground">{follows.followers === 1 ? "Follower" : "Followers"}</span>
+                  </span>
+                  <span>
+                    <span className="font-head">{loading ? "–" : formatCount(follows.following)}</span>{" "}
+                    <span className="text-muted-foreground">Following</span>
+                  </span>
+                </p>
               </div>
             </div>
             <div className="flex gap-3">

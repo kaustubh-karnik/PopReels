@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Heart } from "lucide-react";
-import { fallbackToOriginal, formatCount, posterFor, type Reel } from "@/lib/video";
+import { fallbackToOriginal, formatCount, POSTER_WIDTH, posterFor, type Reel } from "@/lib/video";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -100,7 +100,7 @@ function ReelShowcase() {
                   <video
                     src={reel.videoUrl}
                     onError={fallbackToOriginal}
-                    poster={posterFor(reel.videoUrl)}
+                    poster={posterFor(reel.videoUrl, POSTER_WIDTH.grid)}
                     muted
                     loop
                     playsInline

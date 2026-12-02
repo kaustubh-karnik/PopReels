@@ -1,10 +1,8 @@
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI!;
-
-if (!MONGODB_URI) {
-    throw new Error("Please define the MONGODB_URI environment variable");
-}
+// Checked when connecting, not at import: the Docker image is built without secrets, and
+// `next build` imports route modules while collecting page data.
+const MONGODB_URI = process.env.MONGODB_URI;
 
 /**
  * Connection pool sizing.
@@ -25,6 +23,10 @@ if (!cached) {
 export async function connectToDatabase() {
     if (cached.conn) {
         return cached.conn;
+    }
+
+    if (!MONGODB_URI) {
+        throw new Error("Please define the MONGODB_URI environment variable");
     }
 
     if (!cached.promise) {

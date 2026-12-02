@@ -10,6 +10,12 @@ export interface IUser {
     username: string; // public, unique handle shown as @username
     lastSeenAt?: Date; // updated by the Pusher presence webhook
     online?: boolean; // true while the user has PopReels open (Pusher webhook)
+    followersCount?: number; // denormalised, kept in sync by lib/services/follows.ts
+    followingCount?: number;
+    // Profile totals, denormalised so a profile never has to sum over all of a user's videos
+    videosCount?: number;
+    likesReceived?: number;
+    commentsReceived?: number;
     _id?: mongoose.Types.ObjectId;
     createdAt?: Date;
     updatedAt?: Date;
@@ -28,6 +34,11 @@ const userSchema = new Schema<IUser>({
     },
     lastSeenAt: { type: Date },
     online: { type: Boolean, default: false },
+    followersCount: { type: Number, default: 0, min: 0 },
+    followingCount: { type: Number, default: 0, min: 0 },
+    videosCount: { type: Number, default: 0, min: 0 },
+    likesReceived: { type: Number, default: 0, min: 0 },
+    commentsReceived: { type: Number, default: 0, min: 0 },
 }, {
     timestamps: true
 });

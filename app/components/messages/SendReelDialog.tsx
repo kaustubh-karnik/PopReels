@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import type { ChatConversation } from "@/lib/messaging-types";
 import { getSocketId } from "@/lib/realtime-client";
-import { posterFor, type Reel } from "@/lib/video";
+import { POSTER_WIDTH, posterFor, type Reel } from "@/lib/video";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "./UserAvatar";
 import { UserPicker, type PickedUser } from "./UserPicker";
@@ -103,7 +103,7 @@ export function SendReelDialog({
           <DialogTitle className="font-head text-2xl">Send reel</DialogTitle>
           <DialogDescription className="flex items-center gap-3 pt-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={posterFor(reel.videoUrl)} alt="" className="h-14 w-8 shrink-0 rounded border-2 object-cover" />
+            <img src={posterFor(reel.videoUrl, POSTER_WIDTH.tiny)} alt="" className="h-14 w-8 shrink-0 rounded border-2 object-cover" />
             <span className="line-clamp-2 text-left">{reel.title}</span>
           </DialogDescription>
         </DialogHeader>

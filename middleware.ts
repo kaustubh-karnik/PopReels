@@ -18,6 +18,8 @@ export default withAuth(
                     pathname.startsWith("/api/auth") ||
                     // Webhooks come from other servers (no session); each verifies its own signature
                     pathname.startsWith("/api/webhooks/") ||
+                    // Docker healthcheck and the deploy script (no session)
+                    pathname === "/api/health" ||
                     (pathname === "/api/video" && req.method === "GET")
                 ) {
                     return true;

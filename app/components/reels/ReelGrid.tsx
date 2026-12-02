@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Heart, MessageCircle, Play } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatCount, posterFor, type Reel } from "@/lib/video";
+import { formatCount, POSTER_WIDTH, posterFor, type Reel } from "@/lib/video";
 
 /** Compact 9:16 thumbnail grid (TikTok profile style). Each tile opens the reel in the feed. */
 export function ReelGrid({ reels }: { reels: Reel[] }) {
@@ -15,9 +15,10 @@ export function ReelGrid({ reels }: { reels: Reel[] }) {
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- ImageKit already serves optimised thumbnails */}
           <img
-            src={posterFor(reel.videoUrl)}
+            src={posterFor(reel.videoUrl, POSTER_WIDTH.grid)}
             alt={reel.title}
             loading="lazy"
+            decoding="async"
             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
           <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/30">

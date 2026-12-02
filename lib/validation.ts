@@ -22,6 +22,11 @@ export const pageQuery = z.object({
     limit: z.coerce.number().int().min(1).max(30).default(10),
 });
 
+/** GET /api/video: "foryou" is everyone's reels, "following" only people the viewer follows. */
+export const feedQuery = pageQuery.extend({
+    feed: z.enum(["foryou", "following"]).default("foryou"),
+});
+
 const IMAGEKIT_ENDPOINT = (process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT ?? "").trim().replace(/\/$/, "");
 
 /** Media must live in our ImageKit account, so nobody can post arbitrary external URLs. */
@@ -37,6 +42,7 @@ export const createVideoSchema = z.object({
         .trim()
         .min(1, "Description is required")
         .max(500, "Description must be 500 characters or less"),
+    fileId: z.string({ error: "Upload id is required" }).trim().min(1, "Upload id is required").max(64),
     videoUrl: imagekitUrl,
     thumbnailUrl: imagekitUrl,
     controls: z.boolean().optional(),

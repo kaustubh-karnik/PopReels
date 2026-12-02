@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Heart, MessageCircle, Pause, Play, Share2, Volume2, VolumeX } from "lucide-react";
+import { Check, Heart, MessageCircle, Play, Plus, Share2, Volume2, VolumeX } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { avatarColor, fallbackToOriginal, formatCount, posterFor, timeAgo, type Reel } from "@/lib/video";
+import { avatarColor, fallbackToOriginal, formatCount, POSTER_WIDTH, posterFor, timeAgo, type Reel } from "@/lib/video";
 import { cn } from "@/lib/utils";
 import { ShareMenu } from "./ShareMenu";
 
@@ -19,9 +20,10 @@ interface Props {
   onLike: (videoId: string) => void;
   onComment: (videoId: string) => void;
   onShared: (videoId: string) => void;
+  onFollow: (handle: string) => void;
 }
 
-export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, onLike, onComment, onShared }: Props) {
+export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, onLike, onComment, onShared, onFollow }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -71,15 +73,29 @@ export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, 
     v.currentTime = ((e.clientX - rect.left) / rect.width) * v.duration;
   };
 
+  const infoProps = {
+    reel,
+    isMine,
+    expanded,
+    onToggleExpanded: () => setExpanded((x) => !x),
+    onFollow: () => onFollow(reel.authorHandle),
+  };
+
   return (
     <div className="relative flex h-full w-full items-end justify-center gap-5 md:w-auto">
+      {/* Creator info beside the video on wide screens (YouTube Shorts style); positioned off the
+          left edge so the video stays centred */}
+      <div className="absolute right-full bottom-4 mr-8 hidden w-80 xl:block">
+        <ReelInfo {...infoProps} variant="side" />
+      </div>
+
       {/* Video frame */}
       <div className="relative h-full w-full overflow-hidden bg-black md:aspect-[9/16] md:w-auto md:rounded-lg md:border-2 md:shadow-xl">
         <video
           ref={videoRef}
           src={reel.videoUrl}
           onError={fallbackToOriginal}
-          poster={posterFor(reel.videoUrl)}
+          poster={posterFor(reel.videoUrl, POSTER_WIDTH.player)}
           muted={muted}
           loop
           playsInline
@@ -125,27 +141,10 @@ export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, 
           </button>
         </div>
 
-        {/* Bottom info overlay */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pt-20 pb-5 text-white md:pr-4">
-          <div className="pointer-events-auto max-w-[calc(100%-4.5rem)] space-y-2 md:max-w-none">
-            <div className="flex items-center gap-2">
-              <Avatar className="size-9 border-white">
-                <AvatarFallback className={cn("font-head text-black", avatarColor(reel.authorHandle))}>
-                  {reel.authorHandle.charAt(0).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <span className="font-head text-sm">@{reel.authorHandle}</span>
-              <span className="text-xs text-white/70">· {timeAgo(reel.createdAt)}</span>
-            </div>
-            <h2 className="font-head text-lg leading-tight drop-shadow">{reel.title}</h2>
-            {reel.description && (
-              <button
-                onClick={() => setExpanded((x) => !x)}
-                className={cn("block text-left text-sm text-white/90", !expanded && "line-clamp-2")}
-              >
-                {reel.description}
-              </button>
-            )}
+        {/* Bottom info overlay (phones and tablets; wide screens show it beside the video) */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pt-20 pb-5 text-white xl:hidden">
+          <div className="pointer-events-auto max-w-[calc(100%-4.5rem)] md:max-w-none">
+            <ReelInfo {...infoProps} variant="overlay" />
           </div>
         </div>
 
@@ -176,11 +175,71 @@ export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, 
             <Share2 className="size-6" />
           </RailButton>
         </ShareMenu>
-
-        <RailButton label={paused ? "Play" : "Pause"} onClick={togglePlay} className="hidden md:flex">
-          {paused ? <Play className="size-6" /> : <Pause className="size-6" />}
-        </RailButton>
       </div>
+    </div>
+  );
+}
+
+/** Creator row (avatar, @handle, followers, Follow button), then the title and description. */
+function ReelInfo({
+  reel,
+  isMine,
+  expanded,
+  onToggleExpanded,
+  onFollow,
+  variant,
+}: {
+  reel: Reel;
+  isMine: boolean;
+  expanded: boolean;
+  onToggleExpanded: () => void;
+  onFollow: () => void;
+  variant: "overlay" | "side";
+}) {
+  const side = variant === "side";
+  const followers = reel.authorFollowersCount;
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-center gap-3">
+        <Avatar className={cn("shrink-0", side ? "size-11" : "size-10 border-white")}>
+          <AvatarFallback className={cn("font-head text-black", avatarColor(reel.authorHandle))}>
+            {reel.authorHandle.charAt(0).toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0">
+          <p className="truncate font-head text-sm">@{reel.authorHandle}</p>
+          <p className={cn("truncate text-xs", side ? "text-muted-foreground" : "text-white/75")}>
+            {formatCount(followers)} {followers === 1 ? "follower" : "followers"} · {timeAgo(reel.createdAt)}
+          </p>
+        </div>
+        {!isMine && (
+          <Button
+            size="sm"
+            variant={reel.followingAuthor ? "outline" : "default"}
+            onClick={onFollow}
+            aria-pressed={reel.followingAuthor}
+            className={cn("ml-1 shrink-0 rounded-full", !side && reel.followingAuthor && "text-foreground")}
+          >
+            {reel.followingAuthor ? <Check className="size-4" /> : <Plus className="size-4" strokeWidth={3} />}
+            {reel.followingAuthor ? "Following" : "Follow"}
+          </Button>
+        )}
+      </div>
+
+      <h2 className={cn("font-head leading-tight", side ? "text-xl" : "text-lg drop-shadow")}>{reel.title}</h2>
+
+      {reel.description && (
+        <button
+          onClick={onToggleExpanded}
+          className={cn(
+            "block text-left text-sm",
+            side ? "text-foreground/80" : "text-white/90",
+            !expanded && (side ? "line-clamp-3" : "line-clamp-2")
+          )}
+        >
+          {reel.description}
+        </button>
+      )}
     </div>
   );
 }

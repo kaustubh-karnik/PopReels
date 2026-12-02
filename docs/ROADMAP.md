@@ -82,7 +82,7 @@ Not done yet, and folded into later phases:
 
 ## Phase 2: Social graph
 
-- [ ] Follows: followers and following, with a **Following** feed next to **For You**.
+- [x] Follows: followers and following, with a **Following** feed next to **For You**. (`Follow` collection + denormalised counts on `User`; the Following feed reads on request with `userId $in <followed ids>`.)
 - [ ] Public profiles at `/u/[username]` and editing your profile (avatar upload through ImageKit, bio).
 - [ ] Notifications for likes, comments, follows and DMs: a `Notification` collection, delivered live through the existing `private-user-<id>` channel.
 - [ ] Deleting and editing your own videos; deleting your own messages.
@@ -91,7 +91,9 @@ Not done yet, and folded into later phases:
 
 - [ ] **Adaptive streaming:** ImageKit HLS (`ik-master.m3u8` with `tr=sr-240_360_480_720_1080`), played with hls.js outside Safari, so quality adjusts to the connection.
 - [ ] **ImageKit webhooks:** move a video from `processing` to `ready` when ImageKit finishes. Only ready videos appear in feeds.
-- [ ] **Upload limits enforced on the server:** maximum length and size, and checking the file really is a video. Let uploaders pick the thumbnail frame.
+- [x] **Upload limits enforced on the server:** maximum length (3 min) and size (100 MB), and checking the file really is a video, against ImageKit's record of the file (`lib/services/media.ts`); rejected files are deleted. Upload tokens need a login.
+- [x] **Compression before upload:** big files are re-encoded in the browser (Mediabunny/WebCodecs) to 1080p H.264 at 2.5 Mbps, about 19 MB per minute (`lib/compress-video.ts`).
+- [ ] Let uploaders pick the thumbnail frame. Clean up ImageKit files that were uploaded but never published.
 - [ ] Load the next reel's first segment in advance, and measure watch time and completion.
 - [ ] **ImageKit quota:** the free plan limits video processing. When the limit is hit, ImageKit returns `403 ELIMIT` and the player falls back to the original file (`tr=orig-true`, see `lib/video.ts`). Upgrade the plan or move to HLS before launch.
 
@@ -128,4 +130,4 @@ Not done yet, and folded into later phases:
 | Live updates | Pusher | Pusher handles the connections (free tier: 100 concurrent, 200k messages/day). Because all calls go through `lib/realtime*`, it can move to Ably or self-hosted Socket.IO + Redis if costs require. |
 | Video | ImageKit storage + CDN | Fine for a long time. At very large scale, move to S3 + MediaConvert/Mux + CloudFront for cost, behind a `lib/storage` interface. |
 | Feeds | Every request reads the database | "Following" is built on read at first, then built ahead of time for most accounts, with very popular accounts merged in at read time. "For You" is precomputed into Redis. |
-| Hosting | Undecided | Vercel + Atlas + Upstash + Pusher + ImageKit first, then containers on AWS (ECS) when costs or control require it. Keeping services behind interfaces keeps that move cheap. |
+| Hosting | One shared EC2 machine (Docker + nginx) behind Cloudflare, stopped 1–8 AM IST; see `docs/DEPLOYMENT.md` | A second container per app for no-downtime deploys, then an ALB + Auto Scaling group (or ECS) running the same ECR images. Sessions are JWTs, so nothing in the app changes. |

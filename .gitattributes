@@ -1,0 +1,6 @@
+# Files that run on Linux (the EC2 machine, Docker, GitHub Actions) must keep LF line endings,
+# even when checked out on Windows with core.autocrlf=true.
+*.sh text eol=lf
+Dockerfile text eol=lf
+deploy/** text eol=lf
+.github/** text eol=lf

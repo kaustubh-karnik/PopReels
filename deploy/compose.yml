@@ -1,0 +1,26 @@
+# PopReels on the shared EC2 machine. Lives at /srv/apps/popreels/compose.yml; the deploy
+# workflow copies it there and runs deploy.sh, which sets POPREELS_IMAGE and AWS_REGION.
+# The shared nginx (deploy/edge) reaches it as http://popreels:3000 on the "edge" network.
+name: popreels
+
+services:
+  popreels:
+    image: ${POPREELS_IMAGE:?POPREELS_IMAGE is set by deploy.sh}
+    container_name: popreels
+    restart: unless-stopped # also brings it back after the nightly stop/start
+    env_file: .env # written by deploy.sh from SSM Parameter Store (/popreels/*)
+    environment:
+      NODE_OPTIONS: --max-old-space-size=384
+    mem_limit: 512m
+    # Healthcheck comes from the Dockerfile (GET /api/health)
+    networks: [edge]
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?AWS_REGION is set by deploy.sh}
+        awslogs-group: /apps/popreels
+        awslogs-create-group: "true"
+
+networks:
+  edge:
+    external: true

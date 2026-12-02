@@ -3,6 +3,7 @@ import Comment from "@/models/Comment";
 import User from "@/models/User";
 import Video from "@/models/Video";
 import { ApiError } from "@/lib/api";
+import { bumpAuthorTotal } from "@/lib/services/videos";
 import type { ReelComment } from "@/lib/video";
 
 interface CommentDoc {
@@ -36,7 +37,10 @@ export async function listComments(videoId: string, viewerId: string, limit = 20
 export async function addComment(videoId: string, userId: string, text: string): Promise<ReelComment> {
     if (!(await Video.exists({ _id: videoId }))) throw new ApiError(404, "Video not found");
     const comment = await Comment.create({ videoId, userId, text });
-    await Video.updateOne({ _id: videoId }, { $inc: { commentsCount: 1 } });
+    await Promise.all([
+        Video.updateOne({ _id: videoId }, { $inc: { commentsCount: 1 } }),
+        bumpAuthorTotal(videoId, "commentsReceived", 1),
+    ]);
     const me = await User.findById(userId, { username: 1 }).lean<{ username: string }>();
     return toClient(comment.toObject() as CommentDoc, me?.username, userId);
 }
@@ -46,5 +50,8 @@ export async function deleteComment(videoId: string, commentId: string, userId: 
     // Only the comment's author can delete it
     const { deletedCount } = await Comment.deleteOne({ _id: commentId, videoId, userId });
     if (deletedCount === 0) throw new ApiError(404, "Comment not found");
-    await Video.updateOne({ _id: videoId, commentsCount: { $gt: 0 } }, { $inc: { commentsCount: -1 } });
+    await Promise.all([
+        Video.updateOne({ _id: videoId, commentsCount: { $gt: 0 } }, { $inc: { commentsCount: -1 } }),
+        bumpAuthorTotal(videoId, "commentsReceived", -1),
+    ]);
 }

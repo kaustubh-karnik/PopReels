@@ -15,8 +15,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { VIDEO_FOLDER, VIDEO_MAX_INPUT_BYTES, VIDEO_MAX_SECONDS, formatBytes, formatDuration } from "@/lib/media";
+import { prepareVideo, VideoRejectedError } from "@/lib/compress-video";
 
-const MAX_BYTES = 500 * 1024 * 1024;
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 500;
 
@@ -27,18 +28,18 @@ const TIPS = [
   "Write a title that tells people why to watch.",
 ];
 
-function formatSize(bytes: number) {
-  return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
-}
+type Stage = "optimizing" | "uploading";
 
 export default function UploadPage() {
   const router = useRouter();
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
-  const [uploading, setUploading] = useState(false);
+  const [stage, setStage] = useState<Stage | null>(null); // null when idle
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadedVideoUrl, setUploadedVideoUrl] = useState("");
+  const [uploadedFileId, setUploadedFileId] = useState("");
+  const [uploadedBytes, setUploadedBytes] = useState<number | null>(null); // size after optimizing
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
@@ -60,8 +61,8 @@ export default function UploadPage() {
       toast.error("Invalid file type", { description: "Please select a video file" });
       return;
     }
-    if (file.size > MAX_BYTES) {
-      toast.error("File too large", { description: "Maximum file size is 500 MB" });
+    if (file.size > VIDEO_MAX_INPUT_BYTES) {
+      toast.error("File too large", { description: `Maximum file size is ${formatBytes(VIDEO_MAX_INPUT_BYTES)}` });
       return;
     }
     setSelectedFile(file);
@@ -69,13 +70,27 @@ export default function UploadPage() {
     startUpload(file);
   };
 
-  const startUpload = async (file: File) => {
-    setUploading(true);
+  const startUpload = async (original: File) => {
+    setStage("optimizing");
     setUploadProgress(0);
     setUploadedVideoUrl("");
-    abortControllerRef.current = new AbortController();
+    setUploadedFileId("");
+    setUploadedBytes(null);
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     try {
+      // 1. Shrink big files in the browser first (skipped when the file is already small)
+      const prepared = await prepareVideo(original, {
+        signal: controller.signal,
+        onProgress: (f) => setUploadProgress(Math.round(f * 100)),
+      });
+      const file = prepared.file;
+      if (prepared.compressed) setUploadedBytes(file.size);
+
+      // 2. Upload straight to ImageKit
+      setStage("uploading");
+      setUploadProgress(0);
       const authRes = await fetch("/api/auth/imagekit-auth");
       if (!authRes.ok) throw new Error("Authentication failed");
       const { token, signature, expire, publicKey } = await authRes.json();
@@ -88,22 +103,31 @@ export default function UploadPage() {
         expire,
         token,
         useUniqueFileName: true,
-        folder: "/videos/",
+        folder: VIDEO_FOLDER,
         onProgress: (event) => setUploadProgress(Math.round((event.loaded / event.total) * 100)),
-        abortSignal: abortControllerRef.current.signal,
+        abortSignal: controller.signal,
       });
 
       setUploadedVideoUrl(res.url || "");
-      toast.success("Upload complete!", { description: "Add the details and publish." });
+      setUploadedFileId(res.fileId || "");
+      toast.success("Upload complete!", {
+        description: prepared.compressed
+          ? `Optimized ${formatBytes(original.size)} → ${formatBytes(file.size)}. Add the details and publish.`
+          : "Add the details and publish.",
+      });
     } catch (err) {
-      if (err instanceof ImageKitAbortError) {
+      const aborted = err instanceof ImageKitAbortError || (err instanceof DOMException && err.name === "AbortError");
+      if (aborted) {
         toast.info("Upload cancelled");
+        handleReset();
+      } else if (err instanceof VideoRejectedError) {
+        toast.error("Can't use this video", { description: err.message });
         handleReset();
       } else {
         toast.error("Upload failed", { description: err instanceof Error ? err.message : "Please try again" });
       }
     } finally {
-      setUploading(false);
+      setStage(null);
       abortControllerRef.current = null;
     }
   };
@@ -118,6 +142,8 @@ export default function UploadPage() {
     setDescription("");
     setUploadProgress(0);
     setUploadedVideoUrl("");
+    setUploadedFileId("");
+    setUploadedBytes(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -140,6 +166,7 @@ export default function UploadPage() {
         body: JSON.stringify({
           title: title.trim(),
           description: description.trim(),
+          fileId: uploadedFileId,
           videoUrl: uploadedVideoUrl,
           thumbnailUrl: uploadedVideoUrl,
           controls: true,
@@ -148,6 +175,13 @@ export default function UploadPage() {
       });
       if (!response.ok) {
         const error = await response.json();
+        // The server rejected the file itself (and deleted it from ImageKit): start over
+        if (error.details?.field === "video") {
+          toast.error("Can't use this video", { description: error.error || "Please choose another video" });
+          handleReset();
+          setSaving(false);
+          return;
+        }
         throw new Error(error.error || "Failed to save video");
       }
       toast.success("Reel published!", { description: "Your PopReel is now live." });
@@ -159,6 +193,7 @@ export default function UploadPage() {
     }
   };
 
+  const uploading = stage !== null;
   const uploadDone = !!uploadedVideoUrl;
 
   return (
@@ -214,7 +249,8 @@ export default function UploadPage() {
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
                   <Badge variant="outline">MP4 · MOV · WEBM</Badge>
-                  <Badge variant="outline">Up to 500 MB</Badge>
+                  <Badge variant="outline">Up to {formatDuration(VIDEO_MAX_SECONDS)} min</Badge>
+                  <Badge variant="outline">Big files are optimized</Badge>
                   <Badge variant="outline">9:16 recommended</Badge>
                 </div>
               </div>
@@ -230,7 +266,10 @@ export default function UploadPage() {
                     <FileVideo className="mt-0.5 size-5 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{selectedFile.name}</p>
-                      <p className="text-sm text-muted-foreground">{formatSize(selectedFile.size)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {formatBytes(selectedFile.size)}
+                        {uploadedBytes !== null && <> → {formatBytes(uploadedBytes)} optimized</>}
+                      </p>
                     </div>
                     {uploadDone && (
                       <Badge className="bg-pop-green">
@@ -243,7 +282,7 @@ export default function UploadPage() {
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm font-medium">
                         <span className="flex items-center gap-2">
-                          <Spinner /> Uploading…
+                          <Spinner /> {stage === "optimizing" ? "Optimizing…" : "Uploading…"}
                         </span>
                         <span className="font-head">{uploadProgress}%</span>
                       </div>
@@ -254,7 +293,7 @@ export default function UploadPage() {
                   <div className="flex gap-3">
                     {uploading ? (
                       <Button variant="destructive" className="w-full" onClick={handleCancelUpload}>
-                        <X /> Cancel upload
+                        <X /> Cancel {stage === "optimizing" ? "optimizing" : "upload"}
                       </Button>
                     ) : (
                       <Button variant="outline" className="w-full" onClick={handleReset} disabled={saving}>
@@ -325,7 +364,9 @@ export default function UploadPage() {
                         <Spinner /> Publishing…
                       </>
                     ) : uploading ? (
-                      <>Waiting for upload ({uploadProgress}%)</>
+                      <>
+                        {stage === "optimizing" ? "Optimizing" : "Waiting for upload"} ({uploadProgress}%)
+                      </>
                     ) : (
                       <>
                         <Send /> Publish reel

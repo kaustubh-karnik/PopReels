@@ -16,6 +16,7 @@ export interface IVideo {
     description: string;
     videoUrl: string;
     thumbnailUrl: string;
+    fileId?: string; // ImageKit file id (videos uploaded before this field existed have none)
     controls?: boolean;
     transformation?: {
         height: number;
@@ -35,6 +36,7 @@ const videoSchema = new Schema<IVideo>({
     description: { type: String, default: "" }, // required for new uploads by POST /api/video
     videoUrl: { type: String, required: true },
     thumbnailUrl: { type: String, required: true },
+    fileId: { type: String },
     controls: { type: Boolean, default: true },
     transformation: {
         height: { type: Number, default: VIDEO_DIMENTIONS.height },

@@ -10,6 +10,8 @@ export interface Reel {
   thumbnailUrl: string;
   createdAt: string;
   authorHandle: string;
+  authorFollowersCount: number;
+  followingAuthor: boolean; // the viewer follows this reel's author
   likesCount: number;
   likedByMe: boolean;
   commentsCount: number;
@@ -29,12 +31,17 @@ export interface ReelComment {
  * ImageKit generates a thumbnail for any video at <path>/ik-thumbnail.jpg.
  * Stored URLs carry a query string (?updatedAt=…), so insert before it.
  * so-2 = frame at 2s, since the very first frame of a clip is often black.
+ * `width` resizes it (w-<px>), so small tiles don't download a full 1080p frame.
  */
-export function posterFor(videoUrl: string) {
+export function posterFor(videoUrl: string, width?: number) {
   if (!videoUrl.includes("ik.imagekit.io")) return undefined;
   const [path, query] = videoUrl.split("?");
-  return `${path}/ik-thumbnail.jpg?tr=so-2${query ? `&${query}` : ""}`;
+  const tr = width ? `so-2,w-${width}` : "so-2";
+  return `${path}/ik-thumbnail.jpg?tr=${tr}${query ? `&${query}` : ""}`;
 }
+
+/** Thumbnail widths per place, in CSS px × 2 for sharp screens. */
+export const POSTER_WIDTH = { grid: 360, chat: 240, tiny: 96, player: 720 } as const;
 
 /**
  * The untouched original file (ImageKit `tr=orig-true`). Used as a fallback when the optimised

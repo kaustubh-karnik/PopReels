@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Video, { type IVideo } from "@/models/Video";
 import Like from "@/models/Like";
+import Follow from "@/models/Follow";
 import User from "@/models/User";
 import { ApiError, toObjectId } from "@/lib/api";
 import type { Reel } from "@/lib/video";
@@ -34,20 +35,27 @@ function afterCursor(cursor?: string) {
     return { $or: [{ createdAt: { $lt: c.createdAt } }, { createdAt: c.createdAt, _id: { $lt: c._id } }] };
 }
 
-/** Attach author usernames and the viewer's like state to a page of videos. */
+/** Attach author info and the viewer's like / follow state to a page of videos. */
 async function toReels(docs: VideoDoc[], viewerId: string | null): Promise<Reel[]> {
     if (docs.length === 0) return [];
     const ids = docs.map((d) => d._id);
-    const [authors, liked] = await Promise.all([
-        User.find({ _id: { $in: [...new Set(docs.map((d) => String(d.userId)))] } }, { username: 1 }).lean<
-            { _id: mongoose.Types.ObjectId; username: string }[]
+    const authorIds = [...new Set(docs.map((d) => String(d.userId)))];
+    const [authors, liked, follows] = await Promise.all([
+        User.find({ _id: { $in: authorIds } }, { username: 1, followersCount: 1 }).lean<
+            { _id: mongoose.Types.ObjectId; username: string; followersCount?: number }[]
         >(),
         viewerId
             ? Like.find({ userId: viewerId, videoId: { $in: ids } }, { videoId: 1 }).lean<{ videoId: mongoose.Types.ObjectId }[]>()
             : Promise.resolve([]),
+        viewerId
+            ? Follow.find({ followerId: viewerId, followingId: { $in: authorIds } }, { followingId: 1 }).lean<
+                  { followingId: mongoose.Types.ObjectId }[]
+              >()
+            : Promise.resolve([]),
     ]);
-    const usernameById = new Map(authors.map((a) => [a._id.toString(), a.username]));
+    const authorById = new Map(authors.map((a) => [a._id.toString(), a]));
     const likedSet = new Set(liked.map((l) => l.videoId.toString()));
+    const followingSet = new Set(follows.map((f) => f.followingId.toString()));
 
     return docs.map((d) => ({
         _id: d._id.toString(),
@@ -57,7 +65,9 @@ async function toReels(docs: VideoDoc[], viewerId: string | null): Promise<Reel[
         videoUrl: d.videoUrl,
         thumbnailUrl: d.thumbnailUrl,
         createdAt: d.createdAt.toISOString(),
-        authorHandle: usernameById.get(String(d.userId)) ?? "unknown",
+        authorHandle: authorById.get(String(d.userId))?.username ?? "unknown",
+        authorFollowersCount: Math.max(0, authorById.get(String(d.userId))?.followersCount ?? 0),
+        followingAuthor: followingSet.has(String(d.userId)),
         likesCount: d.likesCount ?? 0,
         likedByMe: likedSet.has(d._id.toString()),
         commentsCount: d.commentsCount ?? 0,
@@ -95,17 +105,28 @@ export async function getVideo(id: string, viewerId: string | null): Promise<Ree
 
 export async function createVideo(
     userId: string,
-    input: { title: string; description: string; videoUrl: string; thumbnailUrl: string; controls?: boolean; quality?: number }
+    input: {
+        title: string;
+        description: string;
+        fileId: string;
+        videoUrl: string;
+        thumbnailUrl: string;
+        controls?: boolean;
+        quality?: number;
+    }
 ) {
-    return Video.create({
+    const video = await Video.create({
         title: input.title,
         description: input.description,
+        fileId: input.fileId,
         videoUrl: input.videoUrl,
         thumbnailUrl: input.thumbnailUrl,
         userId, // always the logged-in user, never from the request body
         controls: input.controls ?? true,
         transformation: { height: 1920, width: 1080, quality: input.quality ?? 80 },
     });
+    await User.updateOne({ _id: userId }, { $inc: { videosCount: 1 } });
+    return video;
 }
 
 /** Count a share. Returns the new total. */
@@ -117,12 +138,11 @@ export async function recordShare(videoId: string) {
     return updated.shares ?? 0;
 }
 
-/** Totals for a profile header (uses the { userId, createdAt } index). */
-export async function userVideoStats(userId: string) {
-    const [stats] = await Video.aggregate<{ videos: number; likes: number; comments: number }>([
-        { $match: { userId: toObjectId(userId) } },
-        { $group: { _id: null, videos: { $sum: 1 }, likes: { $sum: "$likesCount" }, comments: { $sum: "$commentsCount" } } },
-        { $project: { _id: 0, videos: 1, likes: 1, comments: 1 } },
-    ]);
-    return stats ?? { videos: 0, likes: 0, comments: 0 };
+/** Bump the video author's profile totals (likesReceived / commentsReceived) alongside a video counter. */
+export async function bumpAuthorTotal(videoId: string, field: "likesReceived" | "commentsReceived", delta: 1 | -1) {
+    const video = await Video.findById(videoId, { userId: 1 }).lean<{ userId?: mongoose.Types.ObjectId }>();
+    if (!video?.userId) return;
+    // Never let a total go below zero (e.g. counts from before the totals existed and weren't backfilled)
+    const filter = delta < 0 ? { _id: video.userId, [field]: { $gt: 0 } } : { _id: video.userId };
+    await User.updateOne(filter, { $inc: { [field]: delta } });
 }

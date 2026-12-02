@@ -1,6 +1,7 @@
 import Like from "@/models/Like";
 import Video from "@/models/Video";
 import { ApiError } from "@/lib/api";
+import { bumpAuthorTotal } from "@/lib/services/videos";
 
 /**
  * Toggle a like. The unique (videoId, userId) index makes this safe under double-clicks and
@@ -25,8 +26,11 @@ export async function toggleLike(videoId: string, userId: string): Promise<{ lik
         liked = false;
     }
 
-    const video = await Video.findByIdAndUpdate(videoId, { $inc: { likesCount: liked ? 1 : -1 } }, { new: true, projection: { likesCount: 1 } }).lean<{
-        likesCount?: number;
-    }>();
+    const [video] = await Promise.all([
+        Video.findByIdAndUpdate(videoId, { $inc: { likesCount: liked ? 1 : -1 } }, { new: true, projection: { likesCount: 1 } }).lean<{
+            likesCount?: number;
+        }>(),
+        bumpAuthorTotal(videoId, "likesReceived", liked ? 1 : -1),
+    ]);
     return { liked, likesCount: Math.max(0, video?.likesCount ?? 0) };
 }

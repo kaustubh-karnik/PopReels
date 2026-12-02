@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ArrowRight, Clapperboard, Play, Sparkles, UploadCloud, Zap } from "lucide-react";
 import Navbar from "./components/Navbar";
-import { fallbackToOriginal, posterFor, type Reel } from "@/lib/video";
+import { fallbackToOriginal, POSTER_WIDTH, posterFor, type Reel } from "@/lib/video";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -112,7 +112,7 @@ export default function LandingPage() {
                       <video
                         src={video.videoUrl}
                         onError={fallbackToOriginal}
-                        poster={posterFor(video.videoUrl)}
+                        poster={posterFor(video.videoUrl, POSTER_WIDTH.grid)}
                         muted
                         loop
                         playsInline

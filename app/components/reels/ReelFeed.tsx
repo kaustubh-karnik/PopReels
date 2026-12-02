@@ -4,17 +4,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { ChevronDown, ChevronUp, Clapperboard } from "lucide-react";
+import { ChevronDown, ChevronUp, Clapperboard, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import type { Reel } from "@/lib/video";
+import { cn } from "@/lib/utils";
 import { ReelPlayer } from "./ReelPlayer";
 import { CommentsSheet } from "./CommentsSheet";
 
 const PAGE_SIZE = 10;
+
+type Feed = "foryou" | "following";
+type Page = { items: Reel[]; nextCursor: string | null };
 
 /** Full-height, snap-scrolling vertical video feed (Shorts / TikTok style). Loads PAGE_SIZE reels at a time. */
 export function ReelFeed() {
@@ -23,6 +27,7 @@ export function ReelFeed() {
   const searchParams = useSearchParams();
   const startId = searchParams.get("v");
 
+  const [feed, setFeed] = useState<Feed>("foryou");
   const [reels, setReels] = useState<Reel[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -32,48 +37,75 @@ export function ReelFeed() {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const likeInFlight = useRef(new Set<string>());
+  const followInFlight = useRef(new Set<string>());
   const loadingMore = useRef(false);
+  const feedRef = useRef<Feed>("foryou"); // the tab responses must belong to; late responses from the old tab are dropped
+  const sharedLoaded = useRef(false);
 
-  // First page (+ the shared reel from ?v=<id> if it isn't on it)
+  // First page of the current tab (+ the shared reel from ?v=<id>, on the first For You load only)
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`/api/video?limit=${PAGE_SIZE}`);
+        const res = await fetch(`/api/video?feed=${feed}&limit=${PAGE_SIZE}`);
         if (!res.ok) throw new Error();
-        const page: { items: Reel[]; nextCursor: string | null } = await res.json();
+        const page: Page = await res.json();
         let items = page.items;
-        if (startId && !items.some((r) => r._id === startId)) {
+        if (feed === "foryou" && startId && !sharedLoaded.current && !items.some((r) => r._id === startId)) {
           const shared = await fetch(`/api/video/${startId}`).then((r) => (r.ok ? r.json() : null));
           if (shared) items = [shared, ...items];
         }
+        sharedLoaded.current = true;
+        if (cancelled) return;
         setReels(items);
         setNextCursor(page.nextCursor);
       } catch {
+        if (cancelled) return;
         setReels([]);
         toast.error("Couldn't load the feed");
       }
     })();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [feed]);
+
+  const switchFeed = (next: Feed) => {
+    if (next === feed) {
+      scrollerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    feedRef.current = next;
+    loadingMore.current = false;
+    itemRefs.current = [];
+    setCommentsFor(null);
+    setReels(null);
+    setNextCursor(null);
+    setActiveIndex(0);
+    setFeed(next);
+  };
 
   // Infinite scroll: fetch the next page when 3 reels from the end
   useEffect(() => {
     if (!reels || !nextCursor || loadingMore.current || activeIndex < reels.length - 3) return;
     loadingMore.current = true;
-    fetch(`/api/video?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(nextCursor)}`)
+    const forFeed = feed;
+    fetch(`/api/video?feed=${feed}&limit=${PAGE_SIZE}&cursor=${encodeURIComponent(nextCursor)}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((page: { items: Reel[]; nextCursor: string | null }) => {
+      .then((page: Page) => {
+        if (forFeed !== feedRef.current) return;
         setReels((list) => {
           const seen = new Set(list?.map((r) => r._id));
           return [...(list ?? []), ...page.items.filter((r) => !seen.has(r._id))];
         });
         setNextCursor(page.nextCursor);
       })
-      .catch(() => toast.error("Couldn't load more reels"))
+      .catch(() => forFeed === feedRef.current && toast.error("Couldn't load more reels"))
       .finally(() => {
-        loadingMore.current = false;
+        if (forFeed === feedRef.current) loadingMore.current = false;
       });
-  }, [activeIndex, reels, nextCursor]);
+  }, [activeIndex, reels, nextCursor, feed]);
 
   // Track which reel is mostly on screen
   useEffect(() => {
@@ -88,7 +120,7 @@ export function ReelFeed() {
     );
     itemRefs.current.forEach((el) => el && observer.observe(el));
     return () => observer.disconnect();
-  }, [reels?.length]);
+  }, [reels?.length, feed]);
 
   // Deep link: /home?v=<id> opens at that reel (once, not on every page load)
   const deepLinked = useRef(false);
@@ -148,6 +180,31 @@ export function ReelFeed() {
     }
   };
 
+  // Optimistic follow toggle, applied to every reel by that author
+  const patchAuthor = (handle: string, fn: (r: Reel) => Partial<Reel>) =>
+    setReels((list) => list && list.map((r) => (r.authorHandle === handle ? { ...r, ...fn(r) } : r)));
+  const flipFollow = (r: Reel) => ({
+    followingAuthor: !r.followingAuthor,
+    authorFollowersCount: Math.max(0, r.authorFollowersCount + (r.followingAuthor ? -1 : 1)),
+  });
+
+  const toggleFollow = async (handle: string) => {
+    if (followInFlight.current.has(handle)) return;
+    followInFlight.current.add(handle);
+    patchAuthor(handle, flipFollow);
+    try {
+      const res = await fetch(`/api/users/${encodeURIComponent(handle)}/follow`, { method: "POST" });
+      if (!res.ok) throw new Error();
+      const { following, followersCount } = await res.json();
+      patchAuthor(handle, () => ({ followingAuthor: following, authorFollowersCount: followersCount }));
+    } catch {
+      patchAuthor(handle, flipFollow);
+      toast.error("Couldn't update follow");
+    } finally {
+      followInFlight.current.delete(handle);
+    }
+  };
+
   const recordShare = async (id: string) => {
     patch(id, (r) => ({ sharesCount: r.sharesCount + 1 }));
     const res = await fetch(`/api/video/${id}/share`, { method: "POST" }).catch(() => null);
@@ -157,29 +214,44 @@ export function ReelFeed() {
     }
   };
 
+  const tabs = <FeedTabs feed={feed} onChange={switchFeed} />;
+
   if (reels === null) {
     return (
-      <div className="flex flex-1 items-center justify-center">
+      <div className="relative flex flex-1 items-center justify-center">
+        {tabs}
         <Spinner className="size-10" />
       </div>
     );
   }
 
   if (reels.length === 0) {
+    const following = feed === "following";
     return (
-      <div className="flex flex-1 items-center justify-center p-6">
+      <div className="relative flex flex-1 items-center justify-center p-6 pt-20">
+        {tabs}
         <Empty className="bg-dots max-w-lg py-16 shadow-lg">
           <EmptyHeader>
-            <EmptyMedia className="rounded border-2 bg-primary p-4 shadow-md">
-              <Clapperboard className="size-10" />
+            <EmptyMedia className={cn("rounded border-2 p-4 shadow-md", following ? "bg-pop-blue" : "bg-primary")}>
+              {following ? <Users className="size-10" /> : <Clapperboard className="size-10" />}
             </EmptyMedia>
-            <EmptyTitle className="font-head text-2xl">No reels yet</EmptyTitle>
-            <EmptyDescription className="text-base">Be the first to drop a clip.</EmptyDescription>
+            <EmptyTitle className="font-head text-2xl">{following ? "Nothing here yet" : "No reels yet"}</EmptyTitle>
+            <EmptyDescription className="text-base">
+              {following
+                ? "Follow creators from the For You feed and their reels will show up here."
+                : "Be the first to drop a clip."}
+            </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button asChild size="lg">
-              <Link href="/upload">Upload a reel</Link>
-            </Button>
+            {following ? (
+              <Button size="lg" onClick={() => switchFeed("foryou")}>
+                Find people to follow
+              </Button>
+            ) : (
+              <Button asChild size="lg">
+                <Link href="/upload">Upload a reel</Link>
+              </Button>
+            )}
           </EmptyContent>
         </Empty>
       </div>
@@ -188,6 +260,7 @@ export function ReelFeed() {
 
   return (
     <div className="relative min-h-0 flex-1">
+      {tabs}
       <div
         ref={scrollerRef}
         className="absolute inset-0 snap-y snap-mandatory overflow-y-scroll overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -212,6 +285,7 @@ export function ReelFeed() {
               onLike={toggleLike}
               onComment={setCommentsFor}
               onShared={recordShare}
+              onFollow={toggleFollow}
             />
           </section>
         ))}
@@ -234,10 +308,6 @@ export function ReelFeed() {
           </TooltipTrigger>
           <TooltipContent side="left">Previous (↑)</TooltipContent>
         </Tooltip>
-        <span className="font-head text-xs">
-          {activeIndex + 1}/{reels.length}
-          {nextCursor ? "+" : ""}
-        </span>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -260,6 +330,36 @@ export function ReelFeed() {
         onOpenChange={(open) => !open && setCommentsFor(null)}
         onCountChange={(id, delta) => patch(id, (r) => ({ commentsCount: Math.max(0, r.commentsCount + delta) }))}
       />
+    </div>
+  );
+}
+
+/** "For You | Following" switch, floating over the top of the feed. */
+function FeedTabs({ feed, onChange }: { feed: Feed; onChange: (feed: Feed) => void }) {
+  const tabs: { id: Feed; label: string }[] = [
+    { id: "foryou", label: "For You" },
+    { id: "following", label: "Following" },
+  ];
+  return (
+    <div
+      role="tablist"
+      aria-label="Feed"
+      className="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 gap-1 rounded-full border-2 bg-card p-1 shadow-md md:top-8"
+    >
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          role="tab"
+          aria-selected={feed === t.id}
+          onClick={() => onChange(t.id)}
+          className={cn(
+            "rounded-full border-2 px-4 py-1 font-head text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary",
+            feed === t.id ? "bg-primary" : "border-transparent hover:bg-muted"
+          )}
+        >
+          {t.label}
+        </button>
+      ))}
     </div>
   );
 }

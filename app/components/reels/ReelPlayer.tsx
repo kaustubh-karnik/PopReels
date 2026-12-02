@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Check, Heart, MessageCircle, Play, Plus, Share2, Volume2, VolumeX } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { avatarColor, fallbackToOriginal, formatCount, POSTER_WIDTH, posterFor, timeAgo, type Reel } from "@/lib/video";
 import { cn } from "@/lib/utils";
 import { ShareMenu } from "./ShareMenu";
+import { PopLoader } from "@/components/ui/pop-loader";
 
 interface Props {
   reel: Reel;
@@ -26,6 +28,7 @@ interface Props {
 export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, onLike, onComment, onShared, onFollow }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
+  const [buffering, setBuffering] = useState(true); // no playable frame yet, or stalled waiting for data
   const [progress, setProgress] = useState(0);
   const [burst, setBurst] = useState(0); // increments to replay the double-tap heart animation
   const [expanded, setExpanded] = useState(false);
@@ -94,7 +97,6 @@ export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, 
         <video
           ref={videoRef}
           src={reel.videoUrl}
-          onError={fallbackToOriginal}
           poster={posterFor(reel.videoUrl, POSTER_WIDTH.player)}
           muted={muted}
           loop
@@ -102,6 +104,16 @@ export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, 
           preload={active || nearby ? "auto" : "none"}
           onPlay={() => setPaused(false)}
           onPause={() => setPaused(true)}
+          onLoadStart={() => setBuffering(true)}
+          onWaiting={() => setBuffering(true)}
+          onCanPlay={() => setBuffering(false)}
+          onPlaying={() => setBuffering(false)}
+          onError={(e) => {
+            // Keep the loader only if we're retrying with the original file; otherwise stop spinning
+            const before = e.currentTarget.src;
+            fallbackToOriginal(e);
+            setBuffering(e.currentTarget.src !== before);
+          }}
           onTimeUpdate={(e) => {
             const v = e.currentTarget;
             if (v.duration) setProgress((v.currentTime / v.duration) * 100);
@@ -110,8 +122,17 @@ export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, 
           className="size-full cursor-pointer object-cover"
         />
 
+        {/* Loading / buffering */}
+        {active && buffering && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
+            <div className="rounded-lg border-2 bg-card px-5 py-3 shadow-md">
+              <PopLoader size="sm" label="Loading…" />
+            </div>
+          </div>
+        )}
+
         {/* Center play indicator */}
-        {paused && (
+        {paused && !(active && buffering) && (
           <button
             onClick={togglePlay}
             className="absolute top-1/2 left-1/2 flex size-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 bg-primary shadow-lg transition hover:scale-105"
@@ -129,18 +150,6 @@ export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, 
           />
         )}
 
-        {/* Top bar */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between bg-gradient-to-b from-black/50 to-transparent p-3">
-          <div className="flex gap-2">{isMine && <Badge variant="secondary">Yours</Badge>}</div>
-          <button
-            onClick={onToggleMute}
-            className="pointer-events-auto flex size-10 items-center justify-center rounded-full border-2 bg-card shadow-md transition hover:-translate-y-0.5"
-            aria-label={muted ? "Unmute" : "Mute"}
-          >
-            {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
-          </button>
-        </div>
-
         {/* Bottom info overlay (phones and tablets; wide screens show it beside the video) */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pt-20 pb-5 text-white xl:hidden">
           <div className="pointer-events-auto max-w-[calc(100%-4.5rem)] md:max-w-none">
@@ -156,6 +165,11 @@ export function ReelPlayer({ reel, active, nearby, muted, isMine, onToggleMute, 
 
       {/* Action rail: overlaid on mobile, beside the video on desktop */}
       <div className="absolute right-3 bottom-28 z-10 flex flex-col items-center gap-4 md:static md:pb-2">
+        {/* Mute lives in the rail so it never sits under the floating For You / Following tabs */}
+        <RailButton label={muted ? "Unmute" : "Mute"} onClick={onToggleMute}>
+          {muted ? <VolumeX className="size-6" /> : <Volume2 className="size-6" />}
+        </RailButton>
+
         <RailButton
           label={reel.likedByMe ? "Unlike" : "Like"}
           count={reel.likesCount}
@@ -201,17 +215,26 @@ function ReelInfo({
   return (
     <div className="space-y-2.5">
       <div className="flex items-center gap-3">
-        <Avatar className={cn("shrink-0", side ? "size-11" : "size-10 border-white")}>
-          <AvatarFallback className={cn("font-head text-black", avatarColor(reel.authorHandle))}>
-            {reel.authorHandle.charAt(0).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <p className="truncate font-head text-sm">@{reel.authorHandle}</p>
-          <p className={cn("truncate text-xs", side ? "text-muted-foreground" : "text-white/75")}>
-            {formatCount(followers)} {followers === 1 ? "follower" : "followers"} · {timeAgo(reel.createdAt)}
-          </p>
-        </div>
+        <Link
+          href={`/u/${encodeURIComponent(reel.authorHandle)}`}
+          className="group/author flex min-w-0 items-center gap-3 rounded outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          aria-label={`View @${reel.authorHandle}'s profile`}
+        >
+          <Avatar className={cn("shrink-0 transition group-hover/author:scale-105", side ? "size-11" : "size-10 border-white")}>
+            <AvatarFallback className={cn("font-head text-black", avatarColor(reel.authorHandle))}>
+              {reel.authorHandle.charAt(0).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 truncate font-head text-sm group-hover/author:underline">
+              @{reel.authorHandle}
+              {isMine && <Badge variant="secondary" className="no-underline">Yours</Badge>}
+            </p>
+            <p className={cn("truncate text-xs", side ? "text-muted-foreground" : "text-white/75")}>
+              {formatCount(followers)} {followers === 1 ? "follower" : "followers"} · {timeAgo(reel.createdAt)}
+            </p>
+          </div>
+        </Link>
         {!isMine && (
           <Button
             size="sm"

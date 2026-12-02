@@ -19,6 +19,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { ChatConversation } from "@/lib/messaging-types";
 import { UserPicker, type PickedUser } from "./UserPicker";
 import { useInbox } from "./InboxProvider";
+import { startNavigationProgress } from "../NavigationProgress";
 
 /** Pick one person (DM) or several (group) and open the chat. */
 export function NewChatDialog({ children }: { children: React.ReactNode }) {
@@ -48,6 +49,7 @@ export function NewChatDialog({ children }: { children: React.ReactNode }) {
       upsert(data as ChatConversation);
       setOpen(false);
       reset();
+      startNavigationProgress(`/messages/${data._id}`);
       router.push(`/messages/${data._id}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't start the chat");

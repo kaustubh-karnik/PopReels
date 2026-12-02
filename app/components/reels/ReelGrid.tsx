@@ -1,7 +1,12 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { Heart, MessageCircle, Play } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatCount, POSTER_WIDTH, posterFor, type Reel } from "@/lib/video";
+import { PopLoader } from "@/components/ui/pop-loader";
+import { cn } from "@/lib/utils";
+import { formatCount, originalVideoUrl, POSTER_WIDTH, posterFor, type Reel } from "@/lib/video";
 
 /** Compact 9:16 thumbnail grid (TikTok profile style). Each tile opens the reel in the feed. */
 export function ReelGrid({ reels }: { reels: Reel[] }) {
@@ -13,14 +18,7 @@ export function ReelGrid({ reels }: { reels: Reel[] }) {
           href={`/home?v=${reel._id}`}
           className="group relative aspect-[9/16] overflow-hidden rounded border-2 bg-black shadow-md transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-lg"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- ImageKit already serves optimised thumbnails */}
-          <img
-            src={posterFor(reel.videoUrl, POSTER_WIDTH.grid)}
-            alt={reel.title}
-            loading="lazy"
-            decoding="async"
-            className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
+          <Thumb reel={reel} />
           <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/30">
             <span className="flex size-12 scale-75 items-center justify-center rounded-full border-2 bg-primary opacity-0 shadow-md transition group-hover:scale-100 group-hover:opacity-100">
               <Play className="ml-0.5 size-5 fill-current" />
@@ -40,6 +38,63 @@ export function ReelGrid({ reels }: { reels: Reel[] }) {
         </Link>
       ))}
     </div>
+  );
+}
+
+/**
+ * ImageKit thumbnail, or — when that fails (e.g. the plan's video-transformation quota is used up,
+ * 403 ELIMIT) — the first frame of the original file, which doesn't count against that quota.
+ */
+function Thumb({ reel }: { reel: Reel }) {
+  const poster = posterFor(reel.videoUrl, POSTER_WIDTH.grid);
+  const [failed, setFailed] = useState(!poster);
+  const [loaded, setLoaded] = useState(false);
+  const cls = cn(
+    "size-full object-cover transition-[transform,opacity] duration-300 group-hover:scale-105",
+    loaded ? "opacity-100" : "opacity-0"
+  );
+  const placeholder = !loaded && (
+    <div className="bg-dots absolute inset-0 flex animate-pulse items-center justify-center bg-muted">
+      <PopLoader size="sm" />
+    </div>
+  );
+
+  if (failed) {
+    const src = originalVideoUrl(reel.videoUrl) ?? reel.videoUrl;
+    // #t=5 makes the browser paint the frame at 5 s; metadata preload keeps it light
+    return (
+      <>
+        {placeholder}
+        <video
+          src={`${src}#t=5`}
+          preload="metadata"
+          muted
+          playsInline
+          aria-label={reel.title}
+          onLoadedData={() => setLoaded(true)}
+          onError={() => setLoaded(true)}
+          className={cls}
+        />
+      </>
+    );
+  }
+  return (
+    <>
+      {placeholder}
+      {/* eslint-disable-next-line @next/next/no-img-element -- ImageKit already serves optimised thumbnails */}
+      <img
+        src={poster}
+        alt={reel.title}
+        loading="lazy"
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        onError={() => {
+          setLoaded(false);
+          setFailed(true);
+        }}
+        className={cls}
+      />
+    </>
   );
 }
 

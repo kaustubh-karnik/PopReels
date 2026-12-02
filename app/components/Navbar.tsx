@@ -18,6 +18,8 @@ import {
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useUnreadCount } from "./messages/useUnreadCount";
+import { usePendingPath } from "./NavigationProgress";
+import { PopLoader } from "@/components/ui/pop-loader";
 
 const NAV_ITEMS = [
   { name: "Feed", href: "/home", icon: Clapperboard },
@@ -32,6 +34,11 @@ export default function Navbar() {
   const initial = email.charAt(0).toUpperCase() || "?";
   const loggedIn = status === "authenticated";
   const unread = useUnreadCount();
+  // While a page is loading, the tab you clicked lights up straight away (with popping dots)
+  const pendingPath = usePendingPath();
+  const current = pendingPath ?? pathname;
+  const isActive = (href: string) => current === href || current.startsWith(href + "/");
+  const isLoading = (href: string) => !!pendingPath && isActive(href);
   const badge = (href: string) =>
     href === "/messages" && unread > 0 ? (
       <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border-2 bg-pop-pink px-1 font-head text-[10px] leading-none">
@@ -51,20 +58,23 @@ export default function Navbar() {
             {/* Desktop links */}
             <div className="hidden items-center gap-1 md:flex">
               {NAV_ITEMS.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(item.href + "/");
+                const active = isActive(item.href);
+                const loading = isLoading(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-busy={loading || undefined}
+                    data-nav-tab
                     className={cn(
-                      "rounded border-2 px-4 py-1.5 font-head text-sm transition-all",
+                      "inline-flex items-center rounded border-2 px-4 py-1.5 font-head text-sm transition-all",
                       active
                         ? "bg-primary shadow-sm"
                         : "border-transparent hover:border-border hover:bg-card hover:shadow-sm"
                     )}
                   >
                     {item.name}
-                    {badge(item.href)}
+                    {loading ? <PopLoader size="xs" className="ml-2" /> : badge(item.href)}
                   </Link>
                 );
               })}
@@ -128,12 +138,12 @@ export default function Navbar() {
                           href={item.href}
                           className={cn(
                             "flex items-center gap-3 rounded border-2 bg-card px-4 py-3 font-head shadow-sm",
-                            pathname === item.href && "bg-primary"
+                            isActive(item.href) && "bg-primary"
                           )}
                         >
                           <item.icon className="size-5" />
                           {item.name}
-                          {badge(item.href)}
+                          {isLoading(item.href) ? <PopLoader size="xs" className="ml-auto" /> : badge(item.href)}
                         </Link>
                       </SheetClose>
                     ))}

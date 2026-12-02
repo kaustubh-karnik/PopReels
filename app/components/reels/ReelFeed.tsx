@@ -7,7 +7,8 @@ import { useSession } from "next-auth/react";
 import { ChevronDown, ChevronUp, Clapperboard, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { PopLoader } from "@/components/ui/pop-loader";
+import { FeedSkeleton } from "./FeedSkeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import type { Reel } from "@/lib/video";
@@ -218,10 +219,7 @@ export function ReelFeed() {
 
   if (reels === null) {
     return (
-      <div className="relative flex flex-1 items-center justify-center">
-        {tabs}
-        <Spinner className="size-10" />
-      </div>
+      <FeedSkeleton label={feed === "following" ? "Loading Following…" : "Loading reels…"}>{tabs}</FeedSkeleton>
     );
   }
 
@@ -289,6 +287,12 @@ export function ReelFeed() {
             />
           </section>
         ))}
+        {/* Next page on its way (infinite scroll) */}
+        {nextCursor && (
+          <div className="flex h-28 items-center justify-center">
+            <PopLoader label="More reels coming…" />
+          </div>
+        )}
       </div>
 
       {/* Desktop up/down navigation */}

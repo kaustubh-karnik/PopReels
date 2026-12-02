@@ -7,6 +7,7 @@ import { ArrowRight, AtSign, Check, X } from "lucide-react";
 import { AuthShell, FormAlert, FormField, PasswordField } from "../components/AuthShell";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { startNavigationProgress } from "../components/NavigationProgress";
 
 export default function RegisterPage() {
   const [email, setEmail] = useState("");
@@ -66,7 +67,10 @@ export default function RegisterPage() {
       if (!res.ok) throw new Error(data.error || "Registration failed");
 
       setSuccess(true);
-      setTimeout(() => router.push("/login"), 1500);
+      setTimeout(() => {
+        startNavigationProgress("/login");
+        router.push("/login");
+      }, 1500);
     } catch (err: unknown) {
       console.error("Registration error:", err);
       setError(err instanceof Error ? err.message : "Registration failed. Please try again.");

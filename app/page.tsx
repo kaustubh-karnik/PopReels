@@ -10,8 +10,9 @@ import { fallbackToOriginal, POSTER_WIDTH, posterFor, type Reel } from "@/lib/vi
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
+import { PageLoader } from "@/components/ui/pop-loader";
 import { cn } from "@/lib/utils";
+import { startNavigationProgress } from "./components/NavigationProgress";
 
 const FEATURES = [
   {
@@ -45,7 +46,10 @@ export default function LandingPage() {
   const [preview, setPreview] = useState<Reel[]>([]);
 
   useEffect(() => {
-    if (status === "authenticated") router.replace("/home");
+    if (status === "authenticated") {
+      startNavigationProgress("/home");
+      router.replace("/home");
+    }
   }, [status, router]);
 
   useEffect(() => {
@@ -57,9 +61,7 @@ export default function LandingPage() {
 
   if (status === "loading" || status === "authenticated") {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <Spinner className="size-10" />
-      </div>
+      <PageLoader label="Warming up the popcorn…" className="min-h-screen" />
     );
   }
 

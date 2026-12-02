@@ -15,6 +15,7 @@ import type { ChatConversation } from "@/lib/messaging-types";
 import { UserAvatar } from "./UserAvatar";
 import { UserPicker, type PickedUser } from "./UserPicker";
 import { useInbox } from "./InboxProvider";
+import { startNavigationProgress } from "../NavigationProgress";
 
 /** Rename, add/remove people, or leave a group chat. */
 export function GroupSettings({
@@ -62,6 +63,7 @@ export function GroupSettings({
     if (!res?.ok) return toast.error("Couldn't leave the group");
     remove(conversation._id);
     toast.success("You left the group");
+    startNavigationProgress("/messages");
     router.push("/messages");
   };
 

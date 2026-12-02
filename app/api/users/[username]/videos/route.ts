@@ -4,12 +4,13 @@ import { ApiError, currentUserId, parseQuery, route } from "@/lib/api";
 import { pageQuery } from "@/lib/validation";
 import { listVideos } from "@/lib/services/videos";
 import User from "@/models/User";
+import Follow from "@/models/Follow";
 
 type Ctx = { params: Promise<{ username: string }> };
 
 /**
  * GET /api/users/<username>/videos?cursor=&limit=
- * → { user: { _id, username, followersCount, followingCount }, stats (first page only), items, nextCursor }
+ * → { user: { _id, username, followersCount, followingCount, followedByMe }, stats (first page only), items, nextCursor }
  */
 export const GET = route<Ctx>(async (request, { params }) => {
     const viewerId = await currentUserId();
@@ -32,7 +33,10 @@ export const GET = route<Ctx>(async (request, { params }) => {
     if (!user) throw new ApiError(404, "User not found");
     const userId = String(user._id);
 
-    const page = await listVideos({ viewerId, cursor, limit, filter: { userId: user._id } });
+    const [page, followedByMe] = await Promise.all([
+        listVideos({ viewerId, cursor, limit, filter: { userId: user._id } }),
+        userId === viewerId ? false : Follow.exists({ followerId: viewerId, followingId: user._id }).then(Boolean),
+    ]);
     // Stored totals (lib/services/videos.ts keeps them in step), so this is one document read
     // however many reels the user has
     const stats = cursor
@@ -48,6 +52,7 @@ export const GET = route<Ctx>(async (request, { params }) => {
         username: user.username,
         followersCount: Math.max(0, user.followersCount ?? 0),
         followingCount: Math.max(0, user.followingCount ?? 0),
+        followedByMe,
     };
     return NextResponse.json({ user: profile, ...(stats && { stats }), ...page });
 });

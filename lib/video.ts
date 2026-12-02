@@ -30,13 +30,13 @@ export interface ReelComment {
 /**
  * ImageKit generates a thumbnail for any video at <path>/ik-thumbnail.jpg.
  * Stored URLs carry a query string (?updatedAt=…), so insert before it.
- * so-2 = frame at 2s, since the very first frame of a clip is often black.
+ * so-5 = frame at 5s, since the very first frame of a clip is often black.
  * `width` resizes it (w-<px>), so small tiles don't download a full 1080p frame.
  */
 export function posterFor(videoUrl: string, width?: number) {
   if (!videoUrl.includes("ik.imagekit.io")) return undefined;
   const [path, query] = videoUrl.split("?");
-  const tr = width ? `so-2,w-${width}` : "so-2";
+  const tr = width ? `so-5,w-${width}` : "so-5";
   return `${path}/ik-thumbnail.jpg?tr=${tr}${query ? `&${query}` : ""}`;
 }
 

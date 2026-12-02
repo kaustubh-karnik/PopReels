@@ -17,6 +17,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { VIDEO_FOLDER, VIDEO_MAX_INPUT_BYTES, VIDEO_MAX_SECONDS, formatBytes, formatDuration } from "@/lib/media";
 import { prepareVideo, VideoRejectedError } from "@/lib/compress-video";
+import { startNavigationProgress } from "../components/NavigationProgress";
 
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 500;
@@ -185,6 +186,7 @@ export default function UploadPage() {
         throw new Error(error.error || "Failed to save video");
       }
       toast.success("Reel published!", { description: "Your PopReel is now live." });
+      startNavigationProgress("/home");
       router.push("/home");
     } catch (error) {
       console.error("Error saving video:", error);

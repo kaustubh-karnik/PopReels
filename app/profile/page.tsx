@@ -6,6 +6,7 @@ import { signOut, useSession } from "next-auth/react";
 import { Film, Heart, LogOut, MessageCircle, Plus } from "lucide-react";
 import Navbar from "../components/Navbar";
 import { ReelGrid, ReelGridSkeleton } from "../components/reels/ReelGrid";
+import { ProfileSkeleton } from "../components/ProfileSkeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,15 @@ export default function ProfilePage() {
     { label: "Likes", value: totals.likes, icon: Heart, color: "bg-pop-pink" },
     { label: "Comments", value: totals.comments, icon: MessageCircle, color: "bg-pop-blue" },
   ];
+
+  if (status === "loading") {
+    return (
+      <>
+        <Navbar />
+        <ProfileSkeleton />
+      </>
+    );
+  }
 
   return (
     <>
@@ -127,7 +137,7 @@ export default function ProfilePage() {
           {!loading && <Badge className="h-auto px-2 py-0.5 text-sm">{totals.videos}</Badge>}
         </div>
 
-        {status === "loading" || loading ? (
+        {loading ? (
           <ReelGridSkeleton />
         ) : reels.length === 0 ? (
           <Empty className="py-16 shadow-md">

@@ -7,6 +7,22 @@ export interface ChatUser {
   lastSeenAt: string | null;
 }
 
+/** Payload of the user:presence event (sent when someone's online status changes). */
+export interface PresenceUpdate {
+  userId: string;
+  online: boolean;
+  lastSeenAt: string;
+}
+
+/** Apply a presence update to a conversation's member list (returns the same object if it isn't affected). */
+export function withPresence(conversation: ChatConversation, p: PresenceUpdate): ChatConversation {
+  if (!conversation.members.some((m) => m._id === p.userId)) return conversation;
+  return {
+    ...conversation,
+    members: conversation.members.map((m) => (m._id === p.userId ? { ...m, online: p.online, lastSeenAt: p.lastSeenAt } : m)),
+  };
+}
+
 export interface ChatReel {
   _id: string;
   title: string;

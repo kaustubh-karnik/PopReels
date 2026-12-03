@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useChannel, usePollingFallback } from "@/lib/realtime-client";
 import { EVENTS, userChannel } from "@/lib/realtime-shared";
-import type { ChatConversation, ChatMessage } from "@/lib/messaging-types";
+import { withPresence, type ChatConversation, type ChatMessage, type PresenceUpdate } from "@/lib/messaging-types";
 
 interface InboxContextValue {
   conversations: ChatConversation[];
@@ -107,6 +107,7 @@ export function InboxProvider({ children }: { children: React.ReactNode }) {
     [EVENTS.inboxUpdate]: ({ message }: { message: ChatMessage }) => applyMessage(message),
     [EVENTS.inboxRead]: ({ conversationId }: { conversationId: string }) => markReadLocal(conversationId),
     [EVENTS.conversationUpdated]: ({ conversationId }: { conversationId: string }) => fetchOne(conversationId),
+    [EVENTS.presence]: (p: PresenceUpdate) => setConversations((list) => list.map((c) => withPresence(c, p))),
   });
 
   usePollingFallback(refresh, 8000, !!myId);

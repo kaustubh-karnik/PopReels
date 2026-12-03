@@ -13,4 +13,5 @@ export const EVENTS = {
   inboxUpdate: "inbox:update",
   inboxRead: "inbox:read",
   typing: "client-typing", // client events must start with "client-"
+  presence: "user:presence", // someone you share a chat with came online / went offline
 } as const;

@@ -10,8 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { getSocketId, realtimeEnabled, useChannel, usePollingFallback } from "@/lib/realtime-client";
-import { conversationChannel, EVENTS } from "@/lib/realtime-shared";
-import type { ChatConversation, ChatMessage } from "@/lib/messaging-types";
+import { conversationChannel, EVENTS, userChannel } from "@/lib/realtime-shared";
+import { withPresence, type ChatConversation, type ChatMessage, type PresenceUpdate } from "@/lib/messaging-types";
 import { timeAgo } from "@/lib/video";
 import { cn } from "@/lib/utils";
 import { useInbox } from "./InboxProvider";
@@ -155,6 +155,11 @@ export function ChatView({ conversationId }: { conversationId: string }) {
       if (userId === myId) return;
       setTyping((t) => ({ ...t, [userId]: { username, until: Date.now() + TYPING_TIMEOUT_MS } }));
     },
+  });
+
+  // Live "Active now" / "Active 2m ago" in the header (sent on our own user channel; shared with the inbox)
+  useChannel(myId ? userChannel(myId) : null, {
+    [EVENTS.presence]: (p: PresenceUpdate) => setConversation((c) => (c ? withPresence(c, p) : c)),
   });
 
   // Expire typing indicators

@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { getSocketId, realtimeEnabled, useChannel, usePollingFallback } from "@/lib/realtime-client";
 import { conversationChannel, EVENTS, userChannel } from "@/lib/realtime-shared";
-import { withPresence, type ChatConversation, type ChatMessage, type PresenceUpdate } from "@/lib/messaging-types";
+import { fresherMember, withPresence, type ChatConversation, type ChatMessage, type PresenceUpdate } from "@/lib/messaging-types";
 import { timeAgo } from "@/lib/video";
 import { cn } from "@/lib/utils";
 import { useInbox } from "./InboxProvider";
@@ -133,7 +133,10 @@ export function ChatView({ conversationId }: { conversationId: string }) {
         if (pending >= 0) return list.map((x, i) => (i === pending ? m : x));
         return [...list, m];
       });
-      // A message from someone means they've stopped typing
+      // A message from someone means they're online right now, and have stopped typing
+      if (m.senderId !== myId && m.type !== "system") {
+        setConversation((c) => (c ? withPresence(c, { userId: m.senderId, online: true, lastSeenAt: m.createdAt }) : c));
+      }
       if (m.senderId !== myId) {
         setTyping((t) => {
           if (!(m.senderId in t)) return t;
@@ -161,6 +164,20 @@ export function ChatView({ conversationId }: { conversationId: string }) {
   useChannel(myId ? userChannel(myId) : null, {
     [EVENTS.presence]: (p: PresenceUpdate) => setConversation((c) => (c ? withPresence(c, p) : c)),
   });
+
+  // Coming back to the tab: re-read the header's members (statuses missed while hidden)
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === "visible" && loadConversation();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [loadConversation]);
+
+  // Re-render every 30s so "Active 3m ago" keeps counting
+  const [, setClock] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setClock((n) => n + 1), 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   // Expire typing indicators
   useEffect(() => {
@@ -261,7 +278,16 @@ export function ChatView({ conversationId }: { conversationId: string }) {
   };
 
   // ---------- render helpers ----------
-  const others = useMemo(() => conversation?.members.filter((m) => m._id !== myId) ?? [], [conversation, myId]);
+  // Members with the freshest known status: our copy or the inbox's (both get live updates), so the
+  // header and the inbox list never disagree
+  const inboxCopy = inbox.conversations.find((c) => c._id === conversationId);
+  const others = useMemo(
+    () =>
+      (conversation?.members.filter((m) => m._id !== myId) ?? []).map((m) =>
+        fresherMember(m, inboxCopy?.members.find((x) => x._id === m._id))
+      ),
+    [conversation, myId, inboxCopy]
+  );
   const dmPartner = conversation?.type === "dm" ? others[0] : undefined;
 
   // "Seen": the newest of my messages that others have read up to

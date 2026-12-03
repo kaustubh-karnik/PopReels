@@ -23,6 +23,12 @@ export function withPresence(conversation: ChatConversation, p: PresenceUpdate):
   };
 }
 
+/** Of two copies of the same member, the one with the newer lastSeenAt (ties: `a`). */
+export function fresherMember(a: ChatUser, b: ChatUser | undefined): ChatUser {
+  if (!b) return a;
+  return (b.lastSeenAt ?? "") > (a.lastSeenAt ?? "") ? b : a;
+}
+
 export interface ChatReel {
   _id: string;
   title: string;

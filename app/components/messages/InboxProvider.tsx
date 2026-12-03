@@ -90,8 +90,10 @@ export function InboxProvider({ children }: { children: React.ReactNode }) {
           known = true;
           const isOpen = activeRef.current === c._id;
           const fromOther = m.senderId !== myId && m.type !== "system";
+          // Someone who just sent a message is clearly online right now
+          const live = fromOther ? withPresence(c, { userId: m.senderId, online: true, lastSeenAt: m.createdAt }) : c;
           return {
-            ...c,
+            ...live,
             lastMessage: { text: m.type === "reel" ? "" : m.text, type: m.type, senderId: m.senderId, at: m.createdAt },
             unreadCount: fromOther && !isOpen ? c.unreadCount + 1 : c.unreadCount,
           };
@@ -111,6 +113,14 @@ export function InboxProvider({ children }: { children: React.ReactNode }) {
   });
 
   usePollingFallback(refresh, 8000, !!myId);
+
+  // Coming back to the tab: re-read the inbox so statuses missed while hidden (or asleep) are fixed
+  useEffect(() => {
+    if (!myId) return;
+    const onVisible = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [myId, refresh]);
 
   return (
     <InboxContext.Provider value={{ conversations, loading, activeId, refresh, upsert, remove, markReadLocal, applyMessage }}>

@@ -102,7 +102,7 @@ export function GroupSettings({
             <ul className="space-y-2">
               {conversation.members.map((m) => (
                 <li key={m._id} className="flex items-center gap-3 rounded border-2 bg-card p-2 shadow-sm">
-                  <UserAvatar username={m.username} online={m.online} className="size-9" />
+                  <UserAvatar username={m.username} src={m.avatarUrl} online={m.online} className="size-9" />
                   <span className="flex-1 truncate font-medium">@{m.username}</span>
                   {m._id === conversation.createdBy && <Badge variant="secondary">Admin</Badge>}
                   {m._id === myId && <Badge variant="outline">You</Badge>}

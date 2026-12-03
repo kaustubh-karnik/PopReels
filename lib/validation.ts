@@ -56,3 +56,13 @@ export const createCommentSchema = z.object({
         .min(1, "Comment can't be empty")
         .max(COMMENT_MAX_LENGTH, `Comment must be ${COMMENT_MAX_LENGTH} characters or less`),
 });
+
+/** An uploaded profile image: { fileId, url }, or null to remove it. */
+const profileImage = z.object({ fileId: z.string().trim().min(1).max(64), url: imagekitUrl }).nullable();
+
+/** PATCH /api/profile: every field optional, only the ones sent change. */
+export const updateProfileSchema = z.object({
+    username: registerSchema.shape.username.optional(),
+    avatar: profileImage.optional(),
+    banner: profileImage.optional(),
+});

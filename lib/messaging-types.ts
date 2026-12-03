@@ -3,6 +3,7 @@
 export interface ChatUser {
   _id: string;
   username: string;
+  avatarUrl: string | null;
   online: boolean;
   lastSeenAt: string | null;
 }
@@ -56,6 +57,8 @@ export interface ChatConversation {
   type: "dm" | "group";
   /** Group name, or the other person's username for DMs */
   title: string;
+  /** The other person's profile photo for DMs (groups have none) */
+  avatarUrl: string | null;
   name: string | null;
   createdBy: string;
   members: ChatUser[];

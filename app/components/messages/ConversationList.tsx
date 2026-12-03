@@ -77,7 +77,7 @@ export function ConversationList() {
                         : "border-transparent hover:border-border hover:bg-card hover:shadow-sm"
                     )}
                   >
-                    <UserAvatar username={c.title} group={c.type === "group"} online={c.type === "dm" && other?.online} />
+                    <UserAvatar username={c.title} src={c.avatarUrl} group={c.type === "group"} online={c.type === "dm" && other?.online} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline gap-2">
                         <span className={cn("truncate", unread ? "font-head" : "font-semibold")}>

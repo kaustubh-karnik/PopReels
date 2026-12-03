@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api";
-import { ALLOWED_VIDEO_MIME, VIDEO_FOLDER, VIDEO_MAX_BYTES, VIDEO_MAX_SECONDS, formatBytes, formatDuration } from "@/lib/media";
+import { ALLOWED_IMAGE_MIME, ALLOWED_VIDEO_MIME, IMAGE_MAX_BYTES, PROFILE_FOLDER, VIDEO_FOLDER, VIDEO_MAX_BYTES, VIDEO_MAX_SECONDS, formatBytes, formatDuration } from "@/lib/media";
 
 /**
  * Server-side checks on an uploaded video, using ImageKit's own record of the file (never what
@@ -79,5 +79,29 @@ export async function verifyUploadedVideo(fileId: string, videoUrl: string) {
     });
     if (typeof metadata?.duration === "number" && metadata.duration > VIDEO_MAX_SECONDS + 1) {
         await reject(`Video is too long (${formatDuration(metadata.duration)}). The limit is ${formatDuration(VIDEO_MAX_SECONDS)}.`);
+    }
+}
+
+/**
+ * Check an uploaded profile photo / banner the same way: it must be this exact file, in the
+ * profiles folder, an image, and under the size limit. A bad file is deleted and rejected with
+ * a 400 whose details.field is `field`.
+ */
+export async function verifyUploadedImage(fileId: string, url: string, field: "avatar" | "banner") {
+    const fail = (reason: string) => new ApiError(400, reason, { field });
+    const details = await imagekit<FileDetails>(`${encodeURIComponent(fileId)}/details`);
+    if (!details) throw fail("Uploaded image not found. Please upload it again.");
+    if (stripQuery(details.url) !== stripQuery(url)) throw fail("Image doesn't match the uploaded file");
+
+    const reject = async (reason: string): Promise<never> => {
+        await deleteImagekitFile(fileId);
+        throw fail(reason);
+    };
+    if (!details.filePath.startsWith(PROFILE_FOLDER)) await reject("Image must be uploaded through PopReels");
+    if (!details.mime || !(ALLOWED_IMAGE_MIME as readonly string[]).includes(details.mime)) {
+        await reject("Only JPG, PNG, WebP and GIF images are supported");
+    }
+    if (details.size > IMAGE_MAX_BYTES) {
+        await reject(`Image is too large (${formatBytes(details.size)}). The limit is ${formatBytes(IMAGE_MAX_BYTES)}.`);
     }
 }

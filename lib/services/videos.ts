@@ -41,8 +41,8 @@ async function toReels(docs: VideoDoc[], viewerId: string | null): Promise<Reel[
     const ids = docs.map((d) => d._id);
     const authorIds = [...new Set(docs.map((d) => String(d.userId)))];
     const [authors, liked, follows] = await Promise.all([
-        User.find({ _id: { $in: authorIds } }, { username: 1, followersCount: 1 }).lean<
-            { _id: mongoose.Types.ObjectId; username: string; followersCount?: number }[]
+        User.find({ _id: { $in: authorIds } }, { username: 1, followersCount: 1, avatarUrl: 1 }).lean<
+            { _id: mongoose.Types.ObjectId; username: string; followersCount?: number; avatarUrl?: string }[]
         >(),
         viewerId
             ? Like.find({ userId: viewerId, videoId: { $in: ids } }, { videoId: 1 }).lean<{ videoId: mongoose.Types.ObjectId }[]>()
@@ -66,6 +66,7 @@ async function toReels(docs: VideoDoc[], viewerId: string | null): Promise<Reel[
         thumbnailUrl: d.thumbnailUrl,
         createdAt: d.createdAt.toISOString(),
         authorHandle: authorById.get(String(d.userId))?.username ?? "unknown",
+        authorAvatarUrl: authorById.get(String(d.userId))?.avatarUrl ?? null,
         authorFollowersCount: Math.max(0, authorById.get(String(d.userId))?.followersCount ?? 0),
         followingAuthor: followingSet.has(String(d.userId)),
         likesCount: d.likesCount ?? 0,

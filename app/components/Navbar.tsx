@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { Clapperboard, LogOut, Menu, MessageSquare, Plus, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { profileImageUrl } from "@/lib/video";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +33,7 @@ export default function Navbar() {
   const { data: session, status } = useSession();
   const email = session?.user?.email ?? "";
   const initial = email.charAt(0).toUpperCase() || "?";
+  const avatarUrl = session?.user?.avatarUrl;
   const loggedIn = status === "authenticated";
   const unread = useUnreadCount();
   // While a page is loading, the tab you clicked lights up straight away (with popping dots)
@@ -95,6 +97,7 @@ export default function Navbar() {
                     aria-label="Account menu"
                   >
                     <Avatar size="lg">
+                      {avatarUrl && <AvatarImage src={profileImageUrl(avatarUrl, 80)} alt="Your profile photo" />}
                       <AvatarFallback className="bg-pop-pink font-head text-base text-black">{initial}</AvatarFallback>
                     </Avatar>
                   </button>

@@ -328,7 +328,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
         </Button>
         {conversation ? (
           <>
-            <UserAvatar username={conversation.title} group={conversation.type === "group"} online={dmPartner?.online} />
+            <UserAvatar username={conversation.title} src={conversation.avatarUrl} group={conversation.type === "group"} online={dmPartner?.online} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-head text-lg leading-tight">
                 {conversation.type === "dm" ? `@${conversation.title}` : conversation.title}
@@ -382,7 +382,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
           </div>
         ) : messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-            {conversation && <UserAvatar username={conversation.title} group={conversation.type === "group"} className="size-20" />}
+            {conversation && <UserAvatar username={conversation.title} src={conversation.avatarUrl} group={conversation.type === "group"} className="size-20" px={160} />}
             <p className="font-head text-xl">Say hi 👋</p>
             <p className="text-sm text-muted-foreground">Messages you send will appear here.</p>
           </div>

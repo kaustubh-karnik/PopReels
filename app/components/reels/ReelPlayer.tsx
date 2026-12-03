@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Heart, MessageCircle, Play, Plus, Share2, Volume2, VolumeX } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserAvatar } from "../messages/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { avatarColor, fallbackToOriginal, formatCount, POSTER_WIDTH, posterFor, timeAgo, type Reel } from "@/lib/video";
+import { fallbackToOriginal, formatCount, POSTER_WIDTH, posterFor, timeAgo, type Reel } from "@/lib/video";
 import { cn } from "@/lib/utils";
 import { ShareMenu } from "./ShareMenu";
 import { PopLoader } from "@/components/ui/pop-loader";
@@ -220,11 +220,12 @@ function ReelInfo({
           className="group/author flex min-w-0 items-center gap-3 rounded outline-none focus-visible:ring-2 focus-visible:ring-primary"
           aria-label={`View @${reel.authorHandle}'s profile`}
         >
-          <Avatar className={cn("shrink-0 transition group-hover/author:scale-105", side ? "size-11" : "size-10 border-white")}>
-            <AvatarFallback className={cn("font-head text-black", avatarColor(reel.authorHandle))}>
-              {reel.authorHandle.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar
+            username={reel.authorHandle}
+            src={reel.authorAvatarUrl}
+            className={cn("transition group-hover/author:scale-105", side ? "size-11" : "size-10 border-white")}
+            px={88}
+          />
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 truncate font-head text-sm group-hover/author:underline">
               @{reel.authorHandle}

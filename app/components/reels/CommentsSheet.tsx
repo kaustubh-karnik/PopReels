@@ -5,14 +5,14 @@ import { MessageCircle, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserAvatar } from "../messages/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { avatarColor, formatCount, timeAgo, type Reel, type ReelComment } from "@/lib/video";
+import { formatCount, timeAgo, type Reel, type ReelComment } from "@/lib/video";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "./useMediaQuery";
 
@@ -125,11 +125,7 @@ export function CommentsSheet({
             ) : (
               comments.map((c) => (
                 <div key={c._id} className="group flex gap-3 rounded border-2 bg-card p-3 shadow-sm">
-                  <Avatar className="size-9 shrink-0">
-                    <AvatarFallback className={cn("font-head text-black", avatarColor(c.authorHandle))}>
-                      {c.authorHandle.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatar username={c.authorHandle} src={c.authorAvatarUrl} className="size-9" px={72} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
                       <span className="truncate font-head text-sm">@{c.authorHandle}</span>

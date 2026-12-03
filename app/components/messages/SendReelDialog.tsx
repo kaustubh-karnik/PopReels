@@ -132,7 +132,7 @@ export function SendReelDialog({
                     aria-pressed={chosen}
                   >
                     <span className="relative">
-                      <UserAvatar username={c.title} group={c.type === "group"} className={cn("size-14 transition", chosen && "ring-4 ring-primary")} />
+                      <UserAvatar username={c.title} src={c.avatarUrl} group={c.type === "group"} className={cn("size-14 transition", chosen && "ring-4 ring-primary")} />
                       {chosen && (
                         <span className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border-2 bg-primary">
                           <Check className="size-3.5" strokeWidth={3} />

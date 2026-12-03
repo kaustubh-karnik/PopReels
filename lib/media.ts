@@ -25,6 +25,14 @@ export const VIDEO_SKIP_BITRATE = 3_500_000;
 /** ImageKit folder uploads go into; the server rejects files from anywhere else. */
 export const VIDEO_FOLDER = "/videos/";
 
+/** ImageKit folder for profile photos and banners; the server rejects images from anywhere else. */
+export const PROFILE_FOLDER = "/profiles/";
+
+/** Largest profile photo / banner accepted. */
+export const IMAGE_MAX_BYTES = 8 * MB;
+
+export const ALLOWED_IMAGE_MIME = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
+
 export const ALLOWED_VIDEO_MIME = ["video/mp4", "video/quicktime", "video/webm"] as const;
 
 export function formatBytes(bytes: number) {

@@ -92,7 +92,7 @@ export function UserPicker({
             <CommandGroup>
               {visible.map((u) => (
                 <CommandItem key={u._id} value={u._id} onSelect={() => toggle(u)} className="gap-3 py-2">
-                  <UserAvatar username={u.username} online={u.online} className="size-9" />
+                  <UserAvatar username={u.username} src={u.avatarUrl} online={u.online} className="size-9" />
                   <span className="font-medium">@{u.username}</span>
                   <span
                     className={cn(

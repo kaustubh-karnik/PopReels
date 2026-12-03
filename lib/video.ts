@@ -10,6 +10,7 @@ export interface Reel {
   thumbnailUrl: string;
   createdAt: string;
   authorHandle: string;
+  authorAvatarUrl: string | null;
   authorFollowersCount: number;
   followingAuthor: boolean; // the viewer follows this reel's author
   likesCount: number;
@@ -24,6 +25,7 @@ export interface ReelComment {
   text: string;
   createdAt: string;
   authorHandle: string;
+  authorAvatarUrl: string | null;
   isMine: boolean;
 }
 
@@ -38,6 +40,17 @@ export function posterFor(videoUrl: string, width?: number) {
   const [path, query] = videoUrl.split("?");
   const tr = width ? `so-5,w-${width}` : "so-5";
   return `${path}/ik-thumbnail.jpg?tr=${tr}${query ? `&${query}` : ""}`;
+}
+
+/**
+ * A profile photo / banner resized by ImageKit (cropped to fill, centred on any face), so a
+ * 40px avatar never downloads a 4000px photo. Pass px already doubled for sharp screens.
+ */
+export function profileImageUrl(url: string | null | undefined, width: number, height = width) {
+  if (!url) return undefined;
+  if (!url.includes("ik.imagekit.io")) return url;
+  const [path, query] = url.split("?");
+  return `${path}?tr=w-${width},h-${height},c-maintain_ratio,fo-auto${query ? `&${query}` : ""}`;
 }
 
 /** Thumbnail widths per place, in CSS px × 2 for sharp screens. */

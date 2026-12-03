@@ -13,12 +13,15 @@ interface CommentDoc {
     createdAt: Date;
 }
 
-function toClient(c: CommentDoc, username: string | undefined, viewerId: string): ReelComment {
+type Author = { username: string; avatarUrl?: string } | null | undefined;
+
+function toClient(c: CommentDoc, author: Author, viewerId: string): ReelComment {
     return {
         _id: c._id.toString(),
         text: c.text,
         createdAt: c.createdAt.toISOString(),
-        authorHandle: username ?? "unknown",
+        authorHandle: author?.username ?? "unknown",
+        authorAvatarUrl: author?.avatarUrl ?? null,
         isMine: c.userId.toString() === viewerId,
     };
 }
@@ -26,11 +29,11 @@ function toClient(c: CommentDoc, username: string | undefined, viewerId: string)
 /** Newest comments for a video (capped; pagination can be added the same way as videos). */
 export async function listComments(videoId: string, viewerId: string, limit = 200): Promise<ReelComment[]> {
     const comments = await Comment.find({ videoId }).sort({ createdAt: -1 }).limit(limit).lean<CommentDoc[]>();
-    const users = await User.find({ _id: { $in: [...new Set(comments.map((c) => c.userId.toString()))] } }, { username: 1 }).lean<
-        { _id: mongoose.Types.ObjectId; username: string }[]
+    const users = await User.find({ _id: { $in: [...new Set(comments.map((c) => c.userId.toString()))] } }, { username: 1, avatarUrl: 1 }).lean<
+        { _id: mongoose.Types.ObjectId; username: string; avatarUrl?: string }[]
     >();
-    const usernameById = new Map(users.map((u) => [u._id.toString(), u.username]));
-    return comments.map((c) => toClient(c, usernameById.get(c.userId.toString()), viewerId));
+    const authorById = new Map(users.map((u) => [u._id.toString(), u]));
+    return comments.map((c) => toClient(c, authorById.get(c.userId.toString()), viewerId));
 }
 
 /** Add a comment and bump the video's denormalised commentsCount. */
@@ -41,8 +44,8 @@ export async function addComment(videoId: string, userId: string, text: string):
         Video.updateOne({ _id: videoId }, { $inc: { commentsCount: 1 } }),
         bumpAuthorTotal(videoId, "commentsReceived", 1),
     ]);
-    const me = await User.findById(userId, { username: 1 }).lean<{ username: string }>();
-    return toClient(comment.toObject() as CommentDoc, me?.username, userId);
+    const me = await User.findById(userId, { username: 1, avatarUrl: 1 }).lean<{ username: string; avatarUrl?: string }>();
+    return toClient(comment.toObject() as CommentDoc, me, userId);
 }
 
 /** Delete your own comment and decrement the counter. */

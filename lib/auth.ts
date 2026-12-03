@@ -49,16 +49,18 @@ export const authOptions: NextAuthOptions = {
   ],
 
   callbacks: {
-    async jwt({ user, token }) {
+    async jwt({ user, token, trigger }) {
       if (user) {
         token.id = user.id;
         token.username = user.username;
       }
-      // Sessions created before usernames existed: look it up once and keep it in the token
-      if (!token.username && token.id) {
+      // Reload from the database (never from the client) after a profile edit, or once for
+      // sessions created before usernames / profile photos existed
+      if (token.id && (trigger === "update" || !token.username || token.avatarUrl === undefined)) {
         await connectToDatabase();
-        const dbUser = await User.findById(token.id, { username: 1 }).lean<{ username?: string }>();
+        const dbUser = await User.findById(token.id, { username: 1, avatarUrl: 1 }).lean<{ username?: string; avatarUrl?: string }>();
         if (dbUser?.username) token.username = dbUser.username;
+        token.avatarUrl = dbUser?.avatarUrl ?? "";
       }
       return token;
     },
@@ -67,6 +69,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         session.user.id = token.id as string;
         session.user.username = (token.username as string) ?? "";
+        session.user.avatarUrl = token.avatarUrl || null;
       }
       return session;
     },

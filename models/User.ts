@@ -16,6 +16,11 @@ export interface IUser {
     videosCount?: number;
     likesReceived?: number;
     commentsReceived?: number;
+    // Profile images in ImageKit (fileId kept so a replaced image can be deleted)
+    avatarUrl?: string;
+    avatarFileId?: string;
+    bannerUrl?: string;
+    bannerFileId?: string;
     _id?: mongoose.Types.ObjectId;
     createdAt?: Date;
     updatedAt?: Date;
@@ -39,6 +44,10 @@ const userSchema = new Schema<IUser>({
     videosCount: { type: Number, default: 0, min: 0 },
     likesReceived: { type: Number, default: 0, min: 0 },
     commentsReceived: { type: Number, default: 0, min: 0 },
+    avatarUrl: { type: String },
+    avatarFileId: { type: String },
+    bannerUrl: { type: String },
+    bannerFileId: { type: String },
 }, {
     timestamps: true
 });

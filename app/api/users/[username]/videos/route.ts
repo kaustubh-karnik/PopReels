@@ -10,7 +10,7 @@ type Ctx = { params: Promise<{ username: string }> };
 
 /**
  * GET /api/users/<username>/videos?cursor=&limit=
- * → { user: { _id, username, followersCount, followingCount, followedByMe }, stats (first page only), items, nextCursor }
+ * → { user: { _id, username, avatarUrl, bannerUrl, followersCount, followingCount, followedByMe }, stats (first page only), items, nextCursor }
  */
 export const GET = route<Ctx>(async (request, { params }) => {
     const viewerId = await currentUserId();
@@ -20,10 +20,12 @@ export const GET = route<Ctx>(async (request, { params }) => {
     await connectToDatabase();
     const user = await User.findOne(
         { username },
-        { username: 1, followersCount: 1, followingCount: 1, videosCount: 1, likesReceived: 1, commentsReceived: 1 }
+        { username: 1, avatarUrl: 1, bannerUrl: 1, followersCount: 1, followingCount: 1, videosCount: 1, likesReceived: 1, commentsReceived: 1 }
     ).lean<{
         _id: unknown;
         username: string;
+        avatarUrl?: string;
+        bannerUrl?: string;
         followersCount?: number;
         followingCount?: number;
         videosCount?: number;
@@ -50,6 +52,8 @@ export const GET = route<Ctx>(async (request, { params }) => {
     const profile = {
         _id: userId,
         username: user.username,
+        avatarUrl: user.avatarUrl ?? null,
+        bannerUrl: user.bannerUrl ?? null,
         followersCount: Math.max(0, user.followersCount ?? 0),
         followingCount: Math.max(0, user.followingCount ?? 0),
         followedByMe,

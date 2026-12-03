@@ -9,12 +9,12 @@ import { toast } from "sonner";
 import Navbar from "../../components/Navbar";
 import { ReelGrid, ReelGridSkeleton } from "../../components/reels/ReelGrid";
 import { ProfileSkeleton } from "../../components/ProfileSkeleton";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserAvatar } from "../../components/messages/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { avatarColor, formatCount, type Reel } from "@/lib/video";
+import { formatCount, profileImageUrl, type Reel } from "@/lib/video";
 import { cn } from "@/lib/utils";
 
 const GRID_PAGE = 18;
@@ -22,6 +22,8 @@ const GRID_PAGE = 18;
 type Profile = {
   _id: string;
   username: string;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
   followersCount: number;
   followingCount: number;
   followedByMe: boolean;
@@ -161,14 +163,19 @@ export default function UserProfilePage() {
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Profile header */}
         <section className="mb-10 overflow-hidden rounded border-2 bg-card shadow-lg">
-          <div className="bg-dots h-24 border-b-2 bg-pop-blue sm:h-32" />
+          <div
+            className="bg-dots h-24 border-b-2 bg-pop-blue bg-cover bg-center sm:h-32"
+            style={profile?.bannerUrl ? { backgroundImage: `url("${profileImageUrl(profile.bannerUrl, 2400, 400)}")` } : undefined}
+          />
           <div className="flex flex-col gap-5 px-5 pb-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
             <div className="flex min-w-0 items-end gap-4">
-              <Avatar className="-mt-10 size-20 shrink-0 shadow-md sm:-mt-12 sm:size-24">
-                <AvatarFallback className={cn("font-head text-3xl text-black sm:text-4xl", avatarColor(handle))}>
-                  {handle.charAt(0).toUpperCase() || "?"}
-                </AvatarFallback>
-              </Avatar>
+              <UserAvatar
+                username={handle}
+                src={profile?.avatarUrl}
+                className="-mt-10 size-20 shadow-md sm:-mt-12 sm:size-24"
+                fallbackClassName="text-3xl sm:text-4xl"
+                px={192}
+              />
               <div className="min-w-0 pb-1">
                 <h1 className="truncate text-2xl sm:text-3xl">@{handle}</h1>
                 <p className="mt-1.5 flex gap-4 text-sm">

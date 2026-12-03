@@ -31,13 +31,13 @@ export async function loadMembership(conversationId: string, userId: string) {
 }
 
 export async function getUsers(ids: (string | mongoose.Types.ObjectId)[]) {
-  const users = await User.find({ _id: { $in: ids } }, { username: 1, online: 1, lastSeenAt: 1 }).lean<
-    { _id: mongoose.Types.ObjectId; username: string; online?: boolean; lastSeenAt?: Date }[]
+  const users = await User.find({ _id: { $in: ids } }, { username: 1, avatarUrl: 1, online: 1, lastSeenAt: 1 }).lean<
+    { _id: mongoose.Types.ObjectId; username: string; avatarUrl?: string; online?: boolean; lastSeenAt?: Date }[]
   >();
   return new Map<string, ChatUser>(
     users.map((u) => [
       u._id.toString(),
-      { _id: u._id.toString(), username: u.username, online: !!u.online, lastSeenAt: u.lastSeenAt?.toISOString() ?? null },
+      { _id: u._id.toString(), username: u.username, avatarUrl: u.avatarUrl ?? null, online: !!u.online, lastSeenAt: u.lastSeenAt?.toISOString() ?? null },
     ])
   );
 }
@@ -71,6 +71,7 @@ function serializeWith(
     _id: conv._id.toString(),
     type: conv.type,
     title,
+    avatarUrl: conv.type === "dm" ? others[0]?.avatarUrl ?? null : null,
     name: conv.name ?? null,
     createdBy: conv.createdBy.toString(),
     members,

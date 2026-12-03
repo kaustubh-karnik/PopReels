@@ -8,6 +8,7 @@ declare module "next-auth" {
     user: {
       id: string
       username: string
+      avatarUrl: string | null
     } & DefaultSession["user"]
   }
 
@@ -20,5 +21,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string
     username?: string
+    avatarUrl?: string // "" when the user has none
   }
 }

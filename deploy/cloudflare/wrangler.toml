@@ -1,6 +1,6 @@
 # Cloudflare Worker that shows the offline page while the EC2 machine is stopped or restarting.
 # Deploy from this folder:  npx wrangler login && npx wrangler deploy
-# Replace yourdomain.com below. Each new project gets its own route (or its own copy of this file
+# Each new project gets its own route (or its own copy of this file
 # with a different `name`, APP_NAME and route).
 name = "popreels-offline-gate"
 main = "offline-gate.js"
@@ -8,12 +8,12 @@ compatibility_date = "2025-01-01"
 workers_dev = false
 
 routes = [
-  { pattern = "popreels.yourdomain.com/*", zone_name = "yourdomain.com" },
+  { pattern = "popreels.kaustubhkarnik.dev/*", zone_name = "kaustubhkarnik.dev" },
 ]
 
 [vars]
 APP_NAME = "PopReels"
-PORTFOLIO_URL = "https://yourdomain.com"
+PORTFOLIO_URL = "https://kaustubhkarnik.dev"
 TIME_ZONE = "Asia/Kolkata"
 OFF_FROM_HOUR = "1"
 OFF_UNTIL_HOUR = "8"

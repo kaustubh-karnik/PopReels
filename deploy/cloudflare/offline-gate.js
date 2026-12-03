@@ -97,10 +97,20 @@ async function offline(request, url, cfg, reason) {
       const pageUrl = `${cfg.portfolio}/offline?app=${encodeURIComponent(cfg.appName)}&reason=${reason}`;
       const page = await fetch(pageUrl, { signal: AbortSignal.timeout(5000), cf: { cacheTtl: 300, cacheEverything: true } });
       if (page.ok) {
-        return new Response(page.body, {
+        const served = new Response(page.body, {
           status: 503,
           headers: { ...headers, "Content-Type": page.headers.get("Content-Type") || "text/html; charset=utf-8" },
         });
+        // The browser's address bar still shows this subdomain's URL (no ?app=&reason=), so stamp
+        // them onto <html>; the offline page reads data-offline-app / data-offline-reason first.
+        return new HTMLRewriter()
+          .on("html", {
+            element(el) {
+              el.setAttribute("data-offline-app", cfg.appName);
+              el.setAttribute("data-offline-reason", reason);
+            },
+          })
+          .transform(served);
       }
     } catch {
       // Portfolio unreachable too: use the built-in page below

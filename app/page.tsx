@@ -70,13 +70,13 @@ export default function LandingPage() {
       <Navbar />
 
       {/* Hero */}
-      <section className="bg-dots border-b-2">
-        <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2 lg:px-8">
-          <div className="space-y-8">
+      <section className="bg-dots overflow-x-clip border-b-2">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2 lg:px-8">
+          <div className="min-w-0 space-y-8">
             <Badge className="h-auto px-3 py-1 text-sm">
               <Sparkles /> Short-form video, made loud
             </Badge>
-            <h1 className="text-5xl leading-[1.05] sm:text-6xl lg:text-7xl">
+            <h1 className="text-[2.6rem] leading-[1.05] min-[400px]:text-5xl sm:text-6xl lg:text-7xl">
               Short videos.{" "}
               <span className="inline-block -rotate-1 rounded border-2 bg-primary px-3 shadow-md">Loud</span> vibes.
             </h1>
@@ -84,7 +84,7 @@ export default function LandingPage() {
               PopReels is the place to drop your best vertical clips, binge the feed and share what makes you
               laugh.
             </p>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-4 max-sm:[&>*]:flex-1">
               <Button asChild size="lg">
                 <Link href="/register">
                   Start posting <ArrowRight />
@@ -97,14 +97,14 @@ export default function LandingPage() {
           </div>
 
           {/* Stacked reel previews */}
-          <div className="flex justify-center px-4 pb-6">
+          <div className="flex min-w-0 justify-center pb-6 sm:px-4">
             {[0, 1, 2].map((i) => {
               const video = preview[i];
               return (
                 <div
                   key={i}
                   className={cn(
-                    "-mx-4 w-40 overflow-hidden rounded border-2 bg-card shadow-lg transition-transform duration-300 hover:z-20 hover:-translate-y-2 sm:w-48",
+                    "-mx-3 w-[7.5rem] shrink-0 overflow-hidden rounded border-2 bg-card shadow-lg transition-transform duration-300 hover:z-20 hover:-translate-y-2 min-[400px]:w-36 sm:-mx-4 sm:w-48",
                     TILTS[i]
                   )}
                 >
@@ -139,7 +139,7 @@ export default function LandingPage() {
       <div className="overflow-hidden border-b-2 bg-secondary py-4 text-secondary-foreground">
         <div className="flex w-max animate-marquee">
           {[...MARQUEE, ...MARQUEE, ...MARQUEE, ...MARQUEE].map((word, i) => (
-            <span key={i} className="flex items-center gap-6 px-6 font-head text-2xl">
+            <span key={i} className="flex items-center gap-6 px-6 font-head text-xl sm:text-2xl">
               {word}
               <span className="text-primary">✦</span>
             </span>
@@ -148,8 +148,8 @@ export default function LandingPage() {
       </div>
 
       {/* Features */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <h2 className="mb-12 max-w-xl text-4xl sm:text-5xl">Everything you need to go viral-ish.</h2>
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+        <h2 className="mb-10 max-w-xl text-3xl sm:mb-12 sm:text-5xl">Everything you need to go viral-ish.</h2>
         <div className="grid gap-8 md:grid-cols-3">
           {FEATURES.map((f) => (
             <Card key={f.title} className="gap-4 py-6 transition-all hover:-translate-y-1 hover:shadow-xl">
@@ -169,7 +169,7 @@ export default function LandingPage() {
 
       {/* CTA */}
       <section className="mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-6 rounded border-2 bg-primary p-8 shadow-xl sm:p-12 md:flex-row md:items-center">
+        <div className="flex flex-col items-start justify-between gap-6 rounded border-2 bg-primary p-6 shadow-lg sm:p-12 sm:shadow-xl md:flex-row md:items-center">
           <div>
             <h2 className="text-3xl sm:text-4xl">Got a clip? Pop it.</h2>
             <p className="mt-2 text-lg">Create a free account and post your first reel in under a minute.</p>

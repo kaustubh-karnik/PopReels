@@ -34,7 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${archivoBlack.variable} ${spaceGrotesk.variable} flex min-h-screen flex-col`}>
+      <body className={`${archivoBlack.variable} ${spaceGrotesk.variable} flex min-h-screen flex-col overflow-x-clip`}>
         <Providers>
           <div className="flex flex-1 flex-col">{children}</div>
           <Footer />

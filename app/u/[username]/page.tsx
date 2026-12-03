@@ -163,7 +163,7 @@ export default function UserProfilePage() {
         <section className="mb-10 overflow-hidden rounded border-2 bg-card shadow-lg">
           <div className="bg-dots h-24 border-b-2 bg-pop-blue sm:h-32" />
           <div className="flex flex-col gap-5 px-5 pb-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-            <div className="flex items-end gap-4">
+            <div className="flex min-w-0 items-end gap-4">
               <Avatar className="-mt-10 size-20 shrink-0 shadow-md sm:-mt-12 sm:size-24">
                 <AvatarFallback className={cn("font-head text-3xl text-black sm:text-4xl", avatarColor(handle))}>
                   {handle.charAt(0).toUpperCase() || "?"}
@@ -200,7 +200,7 @@ export default function UserProfilePage() {
 
           <div className="grid grid-cols-3 border-t-2">
             {stats.map((s, i) => (
-              <div key={s.label} className={cn("flex items-center gap-3 px-4 py-4 sm:px-6", i > 0 && "border-l-2")}>
+              <div key={s.label} className={cn("flex min-w-0 items-center gap-3 px-3 py-4 sm:px-6", i > 0 && "border-l-2")}>
                 <span className={cn("hidden size-10 items-center justify-center rounded border-2 shadow-sm sm:flex", s.color)}>
                   <s.icon className="size-5" />
                 </span>

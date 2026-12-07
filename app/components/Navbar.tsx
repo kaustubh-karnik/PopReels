@@ -88,7 +88,7 @@ export default function Navbar() {
             </div>
 
             <div className="flex items-center gap-3">
-              <Button asChild variant="secondary" className="hidden sm:inline-flex">
+              <Button asChild variant="outline" className="hidden sm:inline-flex">
                 <Link href="/upload">
                   <Plus strokeWidth={3} />
                   Upload
@@ -165,10 +165,13 @@ export default function Navbar() {
           </>
         ) : (
           <div className="flex items-center gap-3">
+            <Link
+              href="/login"
+              className="inline-flex items-center rounded border-2 border-transparent px-4 py-1.5 font-head text-sm transition-all hover:border-border hover:bg-card/60"
+            >
+              Log in
+            </Link>
             <Button asChild variant="outline">
-              <Link href="/login">Log in</Link>
-            </Button>
-            <Button asChild variant="secondary" className="hidden sm:inline-flex">
               <Link href="/register">Get started</Link>
             </Button>
           </div>

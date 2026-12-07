@@ -19,12 +19,24 @@ const spaceGrotesk = Space_Grotesk({
   display: "swap",
 });
 
+const ICON_VERSION = "2";
+
 export const metadata: Metadata = {
   title: {
     default: "PopReels — short videos, loud vibes",
     template: "%s · PopReels",
   },
   description: "Upload, share and binge short-form vertical videos on PopReels.",
+  // Icons live in public/ and are linked with a version query so browsers that cached the old
+  // default favicon fetch the new one. Bump ICON_VERSION whenever the icon files change.
+  icons: {
+    icon: [
+      { url: `/favicon.ico?v=${ICON_VERSION}`, sizes: "any" },
+      { url: `/icon.png?v=${ICON_VERSION}`, type: "image/png", sizes: "512x512" },
+    ],
+    shortcut: `/favicon.ico?v=${ICON_VERSION}`,
+    apple: { url: `/apple-icon.png?v=${ICON_VERSION}`, sizes: "180x180" },
+  },
 };
 
 export default function RootLayout({

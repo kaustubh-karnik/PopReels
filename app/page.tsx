@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { ArrowRight, Clapperboard, Play, Sparkles, UploadCloud, Zap } from "lucide-react";
 import Navbar from "./components/Navbar";
 import { fallbackToOriginal, POSTER_WIDTH, posterFor, type Reel } from "@/lib/video";
+import { VIDEO_MAX_SECONDS } from "@/lib/media";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +19,7 @@ const FEATURES = [
   {
     icon: UploadCloud,
     title: "Upload in seconds",
-    text: "Drag in a clip up to 500 MB. It streams straight to our CDN with a live progress bar.",
+    text: `Drag in a clip up to ${VIDEO_MAX_SECONDS / 60} minutes long. It's compressed right in your browser, then streams to our CDN with a live progress bar.`,
     color: "bg-pop-blue",
   },
   {

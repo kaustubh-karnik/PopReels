@@ -27,6 +27,20 @@ export const metadata: Metadata = {
     template: "%s · PopReels",
   },
   description: "Upload, share and binge short-form vertical videos on PopReels.",
+  metadataBase: new URL("https://popreels.kaustubhkarnik.dev"),
+  // Link previews (LinkedIn, X, Slack...). Image is 1200x627 (1.91:1), LinkedIn's recommended size.
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "PopReels",
+    title: "PopReels — short videos, loud vibes",
+    description: "Upload, share and binge short-form vertical videos on PopReels.",
+    images: [{ url: "/og-image.png", width: 1200, height: 627, alt: "PopReels — short videos, loud vibes" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/og-image.png"],
+  },
   // Icons live in public/ and are linked with a version query so browsers that cached the old
   // default favicon fetch the new one. Bump ICON_VERSION whenever the icon files change.
   icons: {

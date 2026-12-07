@@ -49,10 +49,15 @@ export default function Navbar() {
     ) : null;
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b-2 bg-primary">
       <nav className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href={loggedIn ? "/home" : "/"} className="shrink-0" aria-label="PopReels home">
-          <Image src="/logo.png" alt="PopReels" width={402} height={190} className="h-14 w-auto" priority />
+        {/* White chip so the logo's yellow "Pop" stays readable on the yellow bar (same as the login panel) */}
+        <Link
+          href={loggedIn ? "/home" : "/"}
+          className="shrink-0 rounded border-2 bg-white px-2 py-1 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+          aria-label="PopReels home"
+        >
+          <Image src="/logo.png" alt="PopReels" width={402} height={190} className="h-10 w-auto" priority />
         </Link>
 
         {loggedIn ? (
@@ -71,8 +76,8 @@ export default function Navbar() {
                     className={cn(
                       "inline-flex items-center rounded border-2 px-4 py-1.5 font-head text-sm transition-all",
                       active
-                        ? "bg-primary shadow-sm"
-                        : "border-transparent hover:border-border hover:bg-card hover:shadow-sm"
+                        ? "bg-card shadow-sm"
+                        : "border-transparent hover:border-border hover:bg-card/60"
                     )}
                   >
                     {item.name}
@@ -83,7 +88,7 @@ export default function Navbar() {
             </div>
 
             <div className="flex items-center gap-3">
-              <Button asChild className="hidden sm:inline-flex">
+              <Button asChild variant="secondary" className="hidden sm:inline-flex">
                 <Link href="/upload">
                   <Plus strokeWidth={3} />
                   Upload
@@ -163,7 +168,7 @@ export default function Navbar() {
             <Button asChild variant="outline">
               <Link href="/login">Log in</Link>
             </Button>
-            <Button asChild className="hidden sm:inline-flex">
+            <Button asChild variant="secondary" className="hidden sm:inline-flex">
               <Link href="/register">Get started</Link>
             </Button>
           </div>

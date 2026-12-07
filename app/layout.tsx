@@ -35,11 +35,11 @@ export const metadata: Metadata = {
     siteName: "PopReels",
     title: "PopReels — short videos, loud vibes",
     description: "Upload, share and binge short-form vertical videos on PopReels.",
-    images: [{ url: "/og-image.png?v=3", width: 2400, height: 1254, alt: "PopReels — short videos, loud vibes" }],
+    images: [{ url: "/og-image.png?v=4", width: 2400, height: 1254, alt: "PopReels — short videos, loud vibes" }],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/og-image.png?v=3"],
+    images: ["/og-image.png?v=4"],
   },
   // Icons live in public/ and are linked with a version query so browsers that cached the old
   // default favicon fetch the new one. Bump ICON_VERSION whenever the icon files change.

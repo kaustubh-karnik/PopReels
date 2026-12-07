@@ -4,7 +4,10 @@
 
 <br />
 
-<a href="https://popreels.kaustubhkarnik.dev"><img src="https://readme-typing-svg.demolab.com/?font=Archivo+Black&size=26&duration=2600&pause=900&color=000000&center=true&vCenter=true&width=640&height=48&lines=Snap-scroll+the+feed.;Double-tap+to+like.;Slide+into+the+DMs.;Compress+in+the+browser.;Ship+to+AWS+on+every+push." alt="Typing: Snap-scroll the feed. Double-tap to like. Slide into the DMs." /></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com/?font=Archivo+Black&size=26&duration=2600&pause=900&center=true&vCenter=true&width=640&height=48&lines=Snap-scroll+the+feed.;Double-tap+to+like.;Slide+into+the+DMs.;Compress+in+the+browser.;Ship+to+AWS+on+every+push.&color=FFDC58" />
+  <img src="https://readme-typing-svg.demolab.com/?font=Archivo+Black&size=26&duration=2600&pause=900&center=true&vCenter=true&width=640&height=48&lines=Snap-scroll+the+feed.;Double-tap+to+like.;Slide+into+the+DMs.;Compress+in+the+browser.;Ship+to+AWS+on+every+push.&color=000000" alt="Snap-scroll the feed. Double-tap to like. Slide into the DMs." />
+</picture>
 
 A full-stack short-video app in the spirit of Reels and Shorts: a snap-scrolling feed, likes, comments, follows, live direct messages and in-browser video compression. It runs on self-hosted AWS infrastructure.
 
@@ -41,15 +44,46 @@ A full-stack short-video app in the spirit of Reels and Shorts: a snap-scrolling
 
 <table>
 <tr>
-<td width="68%" valign="top">
-<img src="docs/screenshots/landing.png" alt="PopReels landing page on desktop" />
+<td width="72%" valign="top">
+<img src="docs/screenshots/feed.png" alt="The snap-scrolling feed with For You and Following tabs" />
+<p align="center"><sub><b>The feed</b>: full-screen reels, For You and Following, with like, comment and share on the side</sub></p>
+</td>
+<td width="28%" valign="top">
+<img src="docs/screenshots/feed-mobile.png" alt="The feed on a phone" />
+<p align="center"><sub><b>On a phone</b></sub></p>
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/creator.png" alt="A creator's public profile with a reel grid" />
+<p align="center"><sub><b>Creator profiles</b>: stats, follow button and a reel grid</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/screenshots/comments.png" alt="The comments sheet open over a reel" />
+<p align="center"><sub><b>Comments</b>: a sheet that slides over the reel</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/upload.png" alt="The upload page with drag and drop" />
+<p align="center"><sub><b>Upload</b>: drag and drop, compressed in the browser</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/screenshots/messages.png" alt="The messages inbox" />
+<p align="center"><sub><b>Messages</b>: 1:1 and group chats with live updates</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/landing.png" alt="PopReels landing page" />
 <p align="center"><sub><b>Landing page</b>: live reel previews</sub></p>
+</td>
+<td width="50%" valign="top">
 <img src="docs/screenshots/login.png" alt="PopReels login page" />
 <p align="center"><sub><b>Log in</b>, with reels playing alongside the form</sub></p>
-</td>
-<td width="32%" valign="top">
-<img src="docs/screenshots/landing-mobile.png" alt="PopReels landing page on a phone" />
-<p align="center"><sub><b>On a phone</b></sub></p>
 </td>
 </tr>
 </table>
